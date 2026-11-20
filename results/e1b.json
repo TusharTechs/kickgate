@@ -1,0 +1,87 @@
+{
+ "note": "QEMU virtual time; functional behaviour of the test program against the emulated i6300esb, not QNX performance.",
+ "criterion_1_enumeration": "pass (pci-tool lists 8086:25ab on -machine pc; see docs/lab-log.md)",
+ "criterion_2_pass_runs": 0,
+ "criterion_3_while_kicking_pass_runs": 0,
+ "criterion_3_after_stop_pass_runs": 0,
+ "criterion_4_pass_runs": 5,
+ "pause_runs": [],
+ "reset_runs": [
+  {
+   "run": "e1-reset-1",
+   "qmp_events": [
+    "NIC_RX_FILTER_CHANGED",
+    "WATCHDOG",
+    "RESET",
+    "RESET"
+   ],
+   "boots_seen_on_serial": 2,
+   "model_stage1_expiry_logged": true,
+   "guest_rebooted": true,
+   "record_intact_after_reset": true,
+   "device_previous_reboot_flag": true,
+   "criterion_4": true
+  },
+  {
+   "run": "e1-reset-2",
+   "qmp_events": [
+    "NIC_RX_FILTER_CHANGED",
+    "WATCHDOG",
+    "RESET",
+    "RESET"
+   ],
+   "boots_seen_on_serial": 2,
+   "model_stage1_expiry_logged": true,
+   "guest_rebooted": true,
+   "record_intact_after_reset": true,
+   "device_previous_reboot_flag": true,
+   "criterion_4": true
+  },
+  {
+   "run": "e1-reset-3",
+   "qmp_events": [
+    "NIC_RX_FILTER_CHANGED",
+    "WATCHDOG",
+    "RESET",
+    "RESET"
+   ],
+   "boots_seen_on_serial": 2,
+   "model_stage1_expiry_logged": true,
+   "guest_rebooted": true,
+   "record_intact_after_reset": true,
+   "device_previous_reboot_flag": true,
+   "criterion_4": true
+  },
+  {
+   "run": "e1-reset-4",
+   "qmp_events": [
+    "NIC_RX_FILTER_CHANGED",
+    "WATCHDOG",
+    "RESET",
+    "RESET"
+   ],
+   "boots_seen_on_serial": 2,
+   "model_stage1_expiry_logged": true,
+   "guest_rebooted": true,
+   "record_intact_after_reset": true,
+   "device_previous_reboot_flag": true,
+   "criterion_4": true
+  },
+  {
+   "run": "e1-reset-5",
+   "qmp_events": [
+    "NIC_RX_FILTER_CHANGED",
+    "WATCHDOG",
+    "RESET",
+    "RESET"
+   ],
+   "boots_seen_on_serial": 2,
+   "model_stage1_expiry_logged": true,
+   "guest_rebooted": true,
+   "record_intact_after_reset": true,
+   "device_previous_reboot_flag": true,
+   "criterion_4": true
+  }
+ ],
+ "e1_pass": false
+}

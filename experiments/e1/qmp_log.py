@@ -26,18 +26,23 @@ def main() -> int:
         elif a == "--timeout":
             timeout = float(args.pop(0))
 
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    deadline = time.time() + 30
-    while True:
-        try:
-            s.connect(sock_path)
-            break
-        except OSError:
-            if time.time() > deadline:
-                print("qmp_log: cannot connect", file=sys.stderr)
-                return 1
-            time.sleep(0.2)
+    def connect(wait):
+        deadline = time.time() + wait
+        while True:
+            c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            try:
+                c.connect(sock_path)
+                return c
+            except OSError:
+                c.close()
+                if time.time() > deadline:
+                    return None
+                time.sleep(0.2)
 
+    s = connect(30)
+    if s is None:
+        print("qmp_log: cannot connect", file=sys.stderr)
+        return 1
     buf = b""
     sent_caps = False
     end = time.time() + timeout
@@ -48,7 +53,15 @@ def main() -> int:
                 continue
             chunk = s.recv(65536)
             if not chunk:
-                break
+                # QEMU dropped the monitor connection (seen across a system reset): reconnect.
+                s.close()
+                s = connect(30)
+                if s is None:
+                    break
+                buf, sent_caps = b"", False
+                out.write(json.dumps({"host_time": time.time(), "event": "_QMP_RECONNECT", "data": {}}) + "\n")
+                out.flush()
+                continue
             buf += chunk
             while b"\n" in buf:
                 line, buf = buf.split(b"\n", 1)

@@ -40,8 +40,10 @@ if [[ $mode == pause ]]; then
   python3 "$here/experiments/e1/check_trace.py" "$rd/qemu-trace.log" "$bar0" --kicks "$KICKS_PAUSE" > "$rd/trace-verdict.json" || true
 else
   ssh_t "/data/wdt-probe run $T1 $T2 $KICK_MS $KICKS_RESET" > "$rd/probe.txt" 2>&1 &
+  # Reboot evidence per thresholds: a second boot banner on the serial console.
   for i in $(seq 1 600); do
-    grep -q '"RESET"' "$rd/qmp-events.jsonl" 2>/dev/null && break; sleep 1
+    boots=$(grep -c "Startup complete" "$rd/serial.log" 2>/dev/null || true)
+    (( ${boots:-0} >= 2 )) && break; sleep 1
   done
   for i in $(seq 1 180); do sleep 2; ssh_t 'true' >/dev/null 2>&1 && break; done
   ssh_t 'cat /data/wdt-probe.record; /data/wdt-probe info' > "$rd/after-reset.txt" 2>&1 || true

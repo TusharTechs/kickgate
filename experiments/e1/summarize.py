@@ -13,6 +13,8 @@ import re
 import sys
 
 TICK_RE = re.compile(r"wdt-probe: tick \+(\d+)ms")
+KICK_T_RE = re.compile(r"wdt-probe: kick (\d+) t=(\d+)")
+STOP_T_RE = re.compile(r"wdt-probe: kicks stopped t=(\d+)")
 KICK_RE = re.compile(r"wdt-probe: kick (\d+) ")
 
 
@@ -40,8 +42,13 @@ def pause_run(rd):
     tv = os.path.join(rd, "trace-verdict.json")
     if os.path.exists(tv):
         trace = json.load(open(tv))
-    last_tick = ticks[-1] if ticks else 0
-    upper = last_tick + 110  # next tick would have printed by then (100 ms period + print)
+    # Expiry is measured from the LAST KICK (thresholds.toml). Ticks are printed relative to
+    # the "kicks stopped" line, which follows the record write, so add that offset.
+    kick_ts = KICK_T_RE.findall(serial)
+    stop_m = STOP_T_RE.search(serial)
+    offset = (int(stop_m.group(1)) - int(kick_ts[-1][1])) if (stop_m and kick_ts) else 0
+    last_tick = (ticks[-1] if ticks else 0) + offset
+    upper = last_tick + 110  # the next tick (100 ms period) would have printed by then
     kick_period_ms = params["kick_ms"]
     periods_kicked = (max(kicks) * kick_period_ms / timeout_ms) if kicks else 0
     ok_while = stopped and wd >= 1 and max(kicks or [0]) >= 1 and periods_kicked >= 10
@@ -53,7 +60,8 @@ def pause_run(rd):
         "timeout_periods_kicked": round(periods_kicked, 2),
         "watchdog_events_total": wd,
         "watchdog_event_while_kicking": not stopped,
-        "expiry_after_stop_ms_bracket": [last_tick, upper],
+        "expiry_after_last_kick_ms_bracket": [last_tick, upper],
+        "record_write_offset_ms": offset,
         "criterion_2_trace": trace.get("pass"),
         "trace_reload_writes": trace.get("reload_writes"),
         "trace_reload_writes_unlocked": trace.get("reload_writes_preceded_by_unlock"),
@@ -70,14 +78,18 @@ def reset_run(rd):
     events = [e["event"] for e in load_events(os.path.join(rd, "qmp-events.jsonl"))]
     rec_ok = '"event":"kicks_stopped"' in after
     flag = "previous_reboot=1" in after
+    serial = open(os.path.join(rd, "serial.log"), errors="replace").read()
+    boots = serial.count("Startup complete")
+    stage1 = "i6300esb_timer_expired" in open(os.path.join(rd, "qemu-stdout.txt"), errors="replace").read()
     return {
         "run": os.path.basename(rd),
         "qmp_events": events,
-        "watchdog_events": events.count("WATCHDOG"),
-        "guest_reset": "RESET" in events,
+        "boots_seen_on_serial": boots,
+        "model_stage1_expiry_logged": stage1,
+        "guest_rebooted": boots >= 2,
         "record_intact_after_reset": rec_ok,
         "device_previous_reboot_flag": flag,
-        "criterion_4": events.count("WATCHDOG") == 1 and "RESET" in events and rec_ok and flag,
+        "criterion_4": boots >= 2 and rec_ok and flag,
     }
 
 

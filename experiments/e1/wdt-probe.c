@@ -204,6 +204,15 @@ static int write_record(const char *path, unsigned t1, unsigned t2, unsigned kic
     if (write(fd, buf, (size_t)n) != n || fsync(fd) != 0) { perror("wdt-probe: record write"); close(fd); return -1; }
     close(fd);
     if (rename(tmp, path) != 0) { perror("wdt-probe: record rename"); return -1; }
+    /* Make the rename itself durable: flush the directory, then commit the filesystem.
+     * Without this the record did not survive a watchdog reset on the qnx6 /data partition (E1). */
+    char dir[256];
+    snprintf(dir, sizeof dir, "%s", path);
+    char *slash = strrchr(dir, '/');
+    if (slash != NULL && slash != dir) *slash = '\0'; else snprintf(dir, sizeof dir, "/");
+    int dfd = open(dir, O_RDONLY);
+    if (dfd >= 0) { fsync(dfd); close(dfd); }
+    sync();
     return 0;
 }
 

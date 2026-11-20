@@ -1,0 +1,178 @@
+{
+ "note": "QEMU virtual time; functional behaviour of the test program against the emulated i6300esb, not QNX performance.",
+ "criterion_1_enumeration": "pass (pci-tool lists 8086:25ab on -machine pc; see docs/lab-log.md)",
+ "criterion_2_pass_runs": 5,
+ "criterion_3_while_kicking_pass_runs": 5,
+ "criterion_3_after_stop_pass_runs": 5,
+ "criterion_4_pass_runs": 0,
+ "pause_runs": [
+  {
+   "run": "e1-pause-1",
+   "timeout_ms_configured": 1966.08,
+   "kicks_delivered": 45,
+   "timeout_periods_kicked": 11.44,
+   "watchdog_events_total": 1,
+   "watchdog_event_while_kicking": false,
+   "expiry_after_last_kick_ms_bracket": [
+    1922,
+    2032
+   ],
+   "record_write_offset_ms": 3,
+   "criterion_2_trace": true,
+   "trace_reload_writes": 46,
+   "trace_reload_writes_unlocked": 46,
+   "criterion_3_while_kicking": true,
+   "criterion_3_after_stop": true
+  },
+  {
+   "run": "e1-pause-2",
+   "timeout_ms_configured": 1966.08,
+   "kicks_delivered": 45,
+   "timeout_periods_kicked": 11.44,
+   "watchdog_events_total": 1,
+   "watchdog_event_while_kicking": false,
+   "expiry_after_last_kick_ms_bracket": [
+    1870,
+    1980
+   ],
+   "record_write_offset_ms": 52,
+   "criterion_2_trace": true,
+   "trace_reload_writes": 46,
+   "trace_reload_writes_unlocked": 46,
+   "criterion_3_while_kicking": true,
+   "criterion_3_after_stop": true
+  },
+  {
+   "run": "e1-pause-3",
+   "timeout_ms_configured": 1966.08,
+   "kicks_delivered": 45,
+   "timeout_periods_kicked": 11.44,
+   "watchdog_events_total": 1,
+   "watchdog_event_while_kicking": false,
+   "expiry_after_last_kick_ms_bracket": [
+    1944,
+    2054
+   ],
+   "record_write_offset_ms": 25,
+   "criterion_2_trace": true,
+   "trace_reload_writes": 46,
+   "trace_reload_writes_unlocked": 46,
+   "criterion_3_while_kicking": true,
+   "criterion_3_after_stop": true
+  },
+  {
+   "run": "e1-pause-4",
+   "timeout_ms_configured": 1966.08,
+   "kicks_delivered": 45,
+   "timeout_periods_kicked": 11.44,
+   "watchdog_events_total": 1,
+   "watchdog_event_while_kicking": false,
+   "expiry_after_last_kick_ms_bracket": [
+    1926,
+    2036
+   ],
+   "record_write_offset_ms": 7,
+   "criterion_2_trace": true,
+   "trace_reload_writes": 46,
+   "trace_reload_writes_unlocked": 46,
+   "criterion_3_while_kicking": true,
+   "criterion_3_after_stop": true
+  },
+  {
+   "run": "e1-pause-5",
+   "timeout_ms_configured": 1966.08,
+   "kicks_delivered": 45,
+   "timeout_periods_kicked": 11.44,
+   "watchdog_events_total": 1,
+   "watchdog_event_while_kicking": false,
+   "expiry_after_last_kick_ms_bracket": [
+    1922,
+    2032
+   ],
+   "record_write_offset_ms": 2,
+   "criterion_2_trace": true,
+   "trace_reload_writes": 46,
+   "trace_reload_writes_unlocked": 46,
+   "criterion_3_while_kicking": true,
+   "criterion_3_after_stop": true
+  }
+ ],
+ "reset_runs": [
+  {
+   "run": "e1-reset-1",
+   "qmp_events": [
+    "NIC_RX_FILTER_CHANGED",
+    "WATCHDOG",
+    "RESET",
+    "RESET"
+   ],
+   "boots_seen_on_serial": 2,
+   "model_stage1_expiry_logged": true,
+   "guest_rebooted": true,
+   "record_intact_after_reset": false,
+   "device_previous_reboot_flag": true,
+   "criterion_4": false
+  },
+  {
+   "run": "e1-reset-2",
+   "qmp_events": [
+    "NIC_RX_FILTER_CHANGED",
+    "WATCHDOG",
+    "RESET",
+    "RESET"
+   ],
+   "boots_seen_on_serial": 2,
+   "model_stage1_expiry_logged": true,
+   "guest_rebooted": true,
+   "record_intact_after_reset": false,
+   "device_previous_reboot_flag": true,
+   "criterion_4": false
+  },
+  {
+   "run": "e1-reset-3",
+   "qmp_events": [
+    "NIC_RX_FILTER_CHANGED",
+    "WATCHDOG",
+    "RESET",
+    "RESET"
+   ],
+   "boots_seen_on_serial": 2,
+   "model_stage1_expiry_logged": true,
+   "guest_rebooted": true,
+   "record_intact_after_reset": false,
+   "device_previous_reboot_flag": true,
+   "criterion_4": false
+  },
+  {
+   "run": "e1-reset-4",
+   "qmp_events": [
+    "NIC_RX_FILTER_CHANGED",
+    "WATCHDOG",
+    "RESET",
+    "RESET"
+   ],
+   "boots_seen_on_serial": 2,
+   "model_stage1_expiry_logged": true,
+   "guest_rebooted": true,
+   "record_intact_after_reset": false,
+   "device_previous_reboot_flag": true,
+   "criterion_4": false
+  },
+  {
+   "run": "e1-reset-5",
+   "qmp_events": [
+    "NIC_RX_FILTER_CHANGED",
+    "WATCHDOG",
+    "RESET",
+    "RESET"
+   ],
+   "boots_seen_on_serial": 2,
+   "model_stage1_expiry_logged": true,
+   "guest_rebooted": true,
+   "record_intact_after_reset": false,
+   "device_previous_reboot_flag": true,
+   "criterion_4": false
+  }
+ ],
+ "e1_pass": false
+}
