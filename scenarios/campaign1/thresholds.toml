@@ -1,0 +1,58 @@
+# Campaign 1 — Kickgate vs a conventional watchdog kicker, plus ablations.
+# Pre-registered before any campaign run. Do not edit after results exist; a changed
+# plan becomes campaign2. Outcomes are functional behaviour of OUR software on QNX 8.0
+# in QEMU (TCG, -icount shift=0,sleep=off, -machine pc, -action watchdog=reset). They are
+# not QNX performance measurements and are not compared with any other operating system.
+
+[station]
+services = ["sampler", "uplink", "writer"]   # station-svc, SCHED_FIFO 12/11/10, all critical
+windows_ms = { sampler = 2000, uplink = 3000, writer = 3000 }
+watchdog_timeout_ms = 6000                   # two-stage expiry of the emulated i6300esb
+kickgated = "priority 40, period 500 ms, grace 3000 ms, 2 service restarts before group"
+
+[arms]
+A  = "baseline: hbkick, a conventional kicker (priority 10) that kicks while it runs; kickgated stopped"
+B  = "Kickgate: kickgated in progress mode at priority 40"
+C1 = "ablation of the progress check: kickgated in heartbeat mode at priority 40"
+C2 = "ablation of priority isolation: kickgated in progress mode at priority 9 (below the services)"
+
+[faults]
+# injected once, at settle + (seed * 7919 mod 20) seconds of guest time, into 'uplink'
+H  = "none (healthy control)"
+F1 = "crash: SIGSEGV to uplink"
+F2 = "transient livelock: uplink's work thread spins without completing work; heartbeats continue"
+F3 = "runaway job: a SCHED_FIFO priority-20 CPU hog for 30 s (above the services, below kickgated in B)"
+F4 = "watchdog driver death: SIGKILL to qwdtd (slm restarts it)"
+F5 = "transient wedge: uplink's work thread blocks forever; heartbeats continue"
+
+[matrix]
+A  = ["H", "F1", "F2", "F3", "F4", "F5"]
+B  = ["H", "F1", "F2", "F3", "F4", "F5"]
+C1 = ["H", "F2", "F5"]
+C2 = ["H", "F3"]
+seeds = { A = 10, B = 10, C1 = 5, C2 = 5 }
+
+[observation]
+settle_s = 15            # guest seconds after the services are up, before injection
+observe_s = 120          # guest seconds after injection (plus reboot time if a reset happens)
+# per-run outcomes, measured independently of kickgated:
+#   station_working: every service's shared-memory work counter advanced during the
+#                    final 6 s of the observation (observer: kgctl work)
+#   hw_resets:       guest boots seen on the serial console minus 1
+#   cause_recorded:  /data/kickgate/cause.json exists after the run and names the
+#                    injected service (F2/F3/F5) or the watchdog driver (F4)
+
+[pass]   # applies to arm B; arms A, C1, C2 are reported, not judged
+H  = "station_working and hw_resets == 0 in >= 9/10"
+F1 = "station_working and hw_resets == 0 in >= 9/10"
+F2 = "station_working and hw_resets == 0 in >= 9/10"
+F3 = "station_working, hw_resets == 1 and cause_recorded in >= 9/10"
+F4 = "station_working and hw_resets == 0 in >= 9/10"
+F5 = "station_working and hw_resets == 0 in >= 9/10"
+false_resets_total_healthy = "0 across all H runs of all arms"
+
+[expected_contrasts]   # stated before running; reported whether or not they hold
+A_F2_F5 = "a heartbeat-only kicker keeps kicking: no reset, station not working"
+C1_F2_F5 = "same as A: liveness is not progress"
+A_F3 = "the kicker is starved by the hog: hardware reset with no recorded cause"
+C2_F3 = "kickgated below the hog is starved: hardware reset with no recorded cause"

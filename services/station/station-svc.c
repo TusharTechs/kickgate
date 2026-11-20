@@ -28,12 +28,30 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <fcntl.h>
+#include <sys/mman.h>
 #include <time.h>
 #include <unistd.h>
 
 #include "kgate/kgate.h"
 
-static atomic_int fault;          /* 0 none, 1 livelock, 2 wedge */
+static atomic_int fault;
+/* Work counter published in shared memory (/dev/shmem/kg-work-<name>) so an observer
+ * independent of kickgated can tell whether the station is doing its job. */
+static volatile uint64_t *pub;
+
+static void publish_init(const char *name)
+{
+    char path[64];
+    snprintf(path, sizeof path, "/kg-work-%s", name);
+    int fd = shm_open(path, O_RDWR | O_CREAT, 0644);
+    if (fd < 0) return;
+    if (ftruncate(fd, sizeof(uint64_t)) == 0) {
+        void *p = mmap(NULL, sizeof(uint64_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+        if (p != MAP_FAILED) pub = p;
+    }
+    close(fd);
+}          /* 0 none, 1 livelock, 2 wedge */
 static int kg = -1;
 static uint32_t interval_ms = 200;
 
@@ -114,6 +132,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "station-svc %s: starting with injected fault %d\n", name, f0);
         atomic_store(&fault, f0);
     }
+    publish_init(name);
     kg = kg_register(name, window, critical ? KG_CRITICAL : 0);
     pthread_t hb;
     pthread_create(&hb, NULL, heartbeat, NULL);
@@ -131,6 +150,7 @@ int main(int argc, char **argv)
         if (f == 2) sem_wait(&never);       /* wedge: blocked forever */
         usleep(interval_ms * 1000u);        /* one unit of work */
         work++;
+        if (pub) (*pub)++;          /* total work across restarts of this service */
         kg_progress(kg, work);
     }
 }

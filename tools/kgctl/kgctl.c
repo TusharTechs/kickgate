@@ -11,6 +11,8 @@
  *                                        persistent: across reboots)
  *   kgctl clear <service>                remove sticky and persistent faults
  *   kgctl hog <priority> <seconds>       burn CPU at a SCHED_FIFO priority
+ *   kgctl work [svc...]                  work counters published by the services
+ *                                        (independent of kickgated)
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -22,6 +24,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -137,6 +140,26 @@ int main(int argc, char **argv)
         snprintf(path, sizeof path, "%s/crashloop-%s", dir, argv[2]);
         unlink(path);
         sync();
+        return 0;
+    }
+    if (strcmp(cmd, "work") == 0) {
+        static const char *def[] = { "sampler", "uplink", "writer" };
+        int n = argc > 2 ? argc - 2 : 3;
+        printf("{");
+        for (int i = 0; i < n; i++) {
+            const char *svc = argc > 2 ? argv[i + 2] : def[i];
+            char path[64];
+            snprintf(path, sizeof path, "/kg-work-%s", svc);
+            long long v = -1;
+            int fd = shm_open(path, O_RDONLY, 0);
+            if (fd >= 0) {
+                void *p = mmap(NULL, sizeof(uint64_t), PROT_READ, MAP_SHARED, fd, 0);
+                if (p != MAP_FAILED) { v = (long long)*(volatile uint64_t *)p; munmap(p, sizeof(uint64_t)); }
+                close(fd);
+            }
+            printf("%s\"%s\":%lld", i ? "," : "", svc, v);
+        }
+        printf("}\n");
         return 0;
     }
     if (strcmp(cmd, "hog") == 0 && argc >= 4) {
