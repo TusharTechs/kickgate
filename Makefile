@@ -59,3 +59,13 @@ clean:
 	rm -rf out
 
 .PHONY: all clean test-host
+
+# qdrv-oracle exercise binaries: the reference backend and each frozen mutant
+ORACLE_OUT := out/oracle
+oracle-variants:
+	mkdir -p $(ORACLE_OUT)/src
+	python3 oracle/mutants/mutants.py write $(ORACLE_OUT)/src
+	for f in $(ORACLE_OUT)/src/*.c; do v=$$(basename $$f .c); \
+	  $(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-variable -o $(ORACLE_OUT)/wdt-exercise-$$v oracle/exercise/wdt-exercise.c $$f lib/qwdt/src/backend_soft.c -lpci || exit 1; done
+
+.PHONY: oracle-variants

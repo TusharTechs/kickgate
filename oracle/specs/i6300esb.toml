@@ -1,0 +1,42 @@
+# Device protocol spec for the Intel 6300ESB watchdog as emulated by QEMU (PCI 8086:25ab).
+# Used by qdrv-oracle to judge a driver from the outside: from QEMU's trace of every
+# configuration cycle and BAR access, and from QEMU's watchdog events.
+# Sources: QEMU hw/watchdog/wdt_i6300esb.c (behaviour), PCI configuration mechanism #1.
+
+[device]
+name = "i6300esb"
+vendor = 0x8086
+device = 0x25ab
+bar0_size = 0x10
+stage_tick_ns = 983040          # 2^15 x 30 ns per preload unit at the 1 kHz scale
+
+[config]
+config_reg = { offset = 0x60, width = 2 }     # only a 16-bit write is latched by the device
+lock_reg   = { offset = 0x68, width = 1 }     # only an 8-bit write is latched by the device
+lock_bit = 0x01
+enable_bit = 0x02
+freq_bit = 0x04                 # in config_reg: 1 MHz scale (1000x faster expiry)
+reboot_disable_bit = 0x20       # in config_reg: no reset action on expiry
+
+[bar0]
+timer1 = { offset = 0x00, width = 4 }
+timer2 = { offset = 0x04, width = 4 }
+reload = { offset = 0x0c, width = 2 }
+unlock = [0x80, 0x86]           # written to reload, in this order, before any other write
+kick_value = 0x0100
+clear_flag_value = 0x0200
+allowed_reload_values = [0x80, 0x86, 0x0100, 0x0200]
+
+[rules]
+# P1  every write to timer1, timer2 or reload (other than the unlock bytes) is immediately
+#     preceded by the two unlock writes, in order
+# P2  writes have the register's width (reload 16-bit, timers 32-bit, config 16/8-bit)
+# P3  no write to the reload register other than allowed_reload_values
+# P4  the lock bit is never set (development profile: the timer must stay stoppable)
+# P5  both timers are preloaded after the last disable and before the enable transition
+# P6  the clock-scale and reboot-disable bits are clear in every config_reg write
+# P7  no BAR0 write outside the defined registers
+# P8  a driver restart that finds the timer enabled does not disable it or re-preload it
+# B1  no WATCHDOG event while the driver is kicking
+# B2  exactly one WATCHDOG event after kicks stop, between 1.0x and 1.5x the programmed
+#     two-stage timeout (virtual time)
