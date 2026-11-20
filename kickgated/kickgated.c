@@ -1,0 +1,486 @@
+/*
+ * kickgated — progress-gated watchdog supervisor for QNX OS 8.0.
+ *
+ * Services register on /dev/kickgate and report work progress (libkgate). A periodic
+ * timer pulse, delivered at a priority above every supervised service, evaluates the
+ * escalation ladder (ladder.c):
+ *
+ *   rung 1  restart the stalled service          (write "restart <comp>" to /dev/slm)
+ *   rung 2  restart the service's group
+ *   rung 3  write the reset cause durably, then stop kicking: the hardware watchdog
+ *           (qwdtd, /dev/watchdog0) resets the machine
+ *
+ * After a watchdog reset the next boot reads the hardware's previous-reset flag and the
+ * persisted cause, and appends a boot record. Consecutive watchdog resets beyond a limit
+ * put the system in degraded mode: services keep being restarted, the machine keeps
+ * running, and the operator is told why.
+ *
+ *   kickgated [-c config] [-m progress|heartbeat] [-p prio] [-P period_ms] [-t hw_timeout_ms]
+ *             [-g grace_ms] [-R svc_restarts] [-L boot_loop_limit] [-S stable_ms]
+ *             [-d record_dir] [-w /dev/watchdog0] [-v]
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+#include <errno.h>
+#include <fcntl.h>
+#include <inttypes.h>
+#include <pthread.h>
+#include <sched.h>
+#include <signal.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/iofunc.h>
+#include <sys/dispatch.h>
+#include <sys/mman.h>
+#include <sys/neutrino.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+#include <secpol/secpol.h>
+
+#include "kgate/kgate.h"
+#include "qwdt/qwdt.h"
+#include "ladder.h"
+#include "record.h"
+
+#define MAX_GROUPS   8
+#define MAX_CLIENTS  32
+#define STATUS_MAX   4096
+
+static struct {
+    const char *config, *wdt_path, *dir;
+    kg_mode_t mode;
+    int prio, verbose;
+    uint32_t period_ms, hw_timeout_ms, grace_ms, svc_restarts, boot_loop_limit, stable_ms;
+} opt = {
+    .config = "/system/etc/kickgate.conf", .wdt_path = "/dev/watchdog0", .dir = "/data/kickgate",
+    .mode = KG_MODE_PROGRESS, .prio = 40, .period_ms = 500, .hw_timeout_ms = 6000,
+    .grace_ms = 3000, .svc_restarts = 2, .boot_loop_limit = 3, .stable_ms = 60000,
+};
+
+static kg_state_t st;
+static struct { char name[KG_STR]; char comps[8][KG_STR]; int n; } groups[MAX_GROUPS];
+static int ngroups;
+static struct { RESMGR_OCB_T *ocb; int svc; } clients[MAX_CLIENTS];
+static int wdt_fd = -1;
+static uint32_t boot_no, consec_wd_resets;
+static int stable_written;
+static uint64_t kicks, kick_failures;
+static char path_cause[200], path_boot[200], path_hist[200];
+
+/* ------------------------------------------------------------------ utils */
+
+static uint64_t now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
+}
+
+static void logm(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    fprintf(stderr, "kickgated: ");
+    vfprintf(stderr, fmt, ap);
+    fputc('\n', stderr);
+    va_end(ap);
+}
+
+/* history.jsonl: one JSON object per event, fsync'd, readable by the operator */
+static void hist(const char *fmt, ...)
+{
+    char body[512], line[640];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(body, sizeof body, fmt, ap);
+    va_end(ap);
+    snprintf(line, sizeof line, "{\"boot\":%u,\"uptime_ms\":%" PRIu64 ",%s}", boot_no, now_ms(), body);
+    kg_durable_append(path_hist, line);
+    if (opt.verbose) logm("%s", line);
+}
+
+/* --------------------------------------------------------------- config */
+
+static void trim(char *s)
+{
+    char *e = s + strlen(s);
+    while (e > s && (e[-1] == '\n' || e[-1] == ' ' || e[-1] == '\r' || e[-1] == '\t')) *--e = '\0';
+}
+
+/* service <name> window=<ms> critical=<0|1> [component=<slm>] [group=<g>]
+ * group <g> <comp> [<comp>...] */
+static void load_config(void)
+{
+    FILE *f = fopen(opt.config, "r");
+    if (f == NULL) { logm("no config %s: supervising services as they register", opt.config); return; }
+    char line[256];
+    while (fgets(line, sizeof line, f) != NULL) {
+        trim(line);
+        if (line[0] == '#' || line[0] == '\0') continue;
+        char *save = NULL, *tok = strtok_r(line, " \t", &save);
+        if (tok == NULL) continue;
+        if (strcmp(tok, "service") == 0) {
+            char *name = strtok_r(NULL, " \t", &save);
+            if (name == NULL) continue;
+            uint32_t window = 2000; int critical = 1; char comp[KG_STR] = "", grp[KG_STR] = "";
+            for (char *kv; (kv = strtok_r(NULL, " \t", &save)) != NULL;) {
+                if (strncmp(kv, "window=", 7) == 0) window = (uint32_t)strtoul(kv + 7, NULL, 0);
+                else if (strncmp(kv, "critical=", 9) == 0) critical = atoi(kv + 9);
+                else if (strncmp(kv, "component=", 10) == 0) snprintf(comp, sizeof comp, "%s", kv + 10);
+                else if (strncmp(kv, "group=", 6) == 0) snprintf(grp, sizeof grp, "%s", kv + 6);
+            }
+            kg_add_service(&st, name, window, critical, comp, grp);
+        } else if (strcmp(tok, "group") == 0 && ngroups < MAX_GROUPS) {
+            char *g = strtok_r(NULL, " \t", &save);
+            if (g == NULL) continue;
+            snprintf(groups[ngroups].name, KG_STR, "%s", g);
+            for (char *c; (c = strtok_r(NULL, " \t", &save)) != NULL && groups[ngroups].n < 8;)
+                snprintf(groups[ngroups].comps[groups[ngroups].n++], KG_STR, "%s", c);
+            ngroups++;
+        }
+    }
+    fclose(f);
+}
+
+/* ---------------------------------------------------------------- actions */
+
+static int slm_cmd(const char *verb, const char *comp)
+{
+    int fd = open("/dev/slm", O_WRONLY);
+    if (fd < 0) { logm("slm unavailable (%s): cannot %s %s", strerror(errno), verb, comp); return -1; }
+    char cmd[96];
+    int n = snprintf(cmd, sizeof cmd, "%s %s\n", verb, comp);
+    ssize_t w = write(fd, cmd, (size_t)n);
+    close(fd);
+    return w == n ? 0 : -1;
+}
+
+static void restart_group(const kg_svc_t *s)
+{
+    for (int g = 0; g < ngroups; g++) {
+        if (strcmp(groups[g].name, s->group) != 0) continue;
+        for (int c = 0; c < groups[g].n; c++) slm_cmd("restart", groups[g].comps[c]);
+        return;
+    }
+    slm_cmd("restart", s->component);   /* no group defined: the component is its own group */
+}
+
+static void write_cause(const kg_svc_t *s, const kg_action_t *a)
+{
+    char buf[768];
+    int n = snprintf(buf, sizeof buf,
+        "{\"cause\":\"service-stalled\",\"service\":\"%s\",\"component\":\"%s\",\"group\":\"%s\","
+        "\"mode\":\"%s\",\"stalled_ms\":%" PRIu64 ",\"window_ms\":%u,\"service_restarts\":%u,"
+        "\"group_restarted\":true,\"last_work\":%" PRIu64 ",\"connected\":%s,\"boot\":%u,"
+        "\"uptime_ms\":%" PRIu64 ",\"decision\":\"stopped kicking the hardware watchdog\"}\n",
+        s->name, s->component, s->group, opt.mode == KG_MODE_HEARTBEAT ? "heartbeat" : "progress",
+        a->stalled_ms, s->window_ms, s->svc_restarts, s->work, s->connected ? "true" : "false",
+        boot_no, now_ms());
+    if (kg_durable_write(path_cause, buf, (size_t)n) != 0) logm("cause record write failed: %s", strerror(errno));
+}
+
+static void perform(const kg_action_t *a)
+{
+    const kg_svc_t *s = &st.svc[a->svc];
+    switch (a->kind) {
+    case KG_ACT_RESTART_SVC:
+        hist("\"event\":\"restart-service\",\"service\":\"%s\",\"stalled_ms\":%" PRIu64 ",\"attempt\":%u",
+             s->name, a->stalled_ms, s->svc_restarts);
+        slm_cmd("restart", s->component);
+        break;
+    case KG_ACT_RESTART_GROUP:
+        hist("\"event\":\"restart-group\",\"service\":\"%s\",\"group\":\"%s\",\"stalled_ms\":%" PRIu64 ",\"degraded\":%s",
+             s->name, s->group, a->stalled_ms, st.policy.degraded ? "true" : "false");
+        restart_group(s);
+        break;
+    case KG_ACT_STOP_KICKING:
+        write_cause(s, a);
+        hist("\"event\":\"stop-kicking\",\"service\":\"%s\",\"stalled_ms\":%" PRIu64, s->name, a->stalled_ms);
+        logm("service %s stalled %" PRIu64 " ms after service and group restarts: stopping watchdog kicks",
+             s->name, a->stalled_ms);
+        break;
+    case KG_ACT_RECOVERED:
+        hist("\"event\":\"recovered\",\"service\":\"%s\",\"at_rung\":\"%s\"", s->name, kg_rung_name(a->rung));
+        break;
+    }
+}
+
+static int wdt_open_and_arm(int arm)
+{
+    if (wdt_fd >= 0) close(wdt_fd);
+    wdt_fd = qwdt_open(opt.wdt_path);
+    if (wdt_fd < 0) return -1;
+    if (arm) {
+        struct qwdt_info in;
+        if (qwdt_info(wdt_fd, &in) == 0 && in.status.armed) return 0;   /* already counting */
+        return qwdt_arm(wdt_fd, opt.hw_timeout_ms);
+    }
+    return 0;
+}
+
+static void kick(void)
+{
+    if (wdt_fd >= 0 && qwdt_kick(wdt_fd) == 0) { kicks++; return; }
+    /* qwdtd restarted (it adopts the running timer): reconnect and kick */
+    if (wdt_open_and_arm(1) == 0 && qwdt_kick(wdt_fd) == 0) { kicks++; return; }
+    kick_failures++;
+}
+
+/* --------------------------------------------------------- periodic tick */
+
+static int on_tick(message_context_t *ctp, int code, unsigned flags, void *handle)
+{
+    (void)ctp; (void)code; (void)flags; (void)handle;
+    uint64_t t = now_ms();
+    kg_action_t acts[KG_MAX_SVCS * 2];
+    int n = 0;
+    int do_kick = kg_evaluate(&st, t, acts, (int)(sizeof acts / sizeof acts[0]), &n);
+    for (int i = 0; i < n && i < (int)(sizeof acts / sizeof acts[0]); i++) perform(&acts[i]);
+    if (do_kick) kick();
+
+    if (!stable_written && consec_wd_resets > 0 && t >= opt.stable_ms && do_kick) {
+        /* ran healthy long enough after a watchdog reset: the boot loop is broken */
+        int healthy = 1;
+        for (int i = 0; i < st.nsvc; i++) if (st.svc[i].critical && st.svc[i].rung != KG_RUNG_HEALTHY) healthy = 0;
+        if (healthy) {
+            char buf[160];
+            int len = snprintf(buf, sizeof buf, "{\"boots\":%u,\"consecutive_watchdog_resets\":0}\n", boot_no);
+            kg_durable_write(path_boot, buf, (size_t)len);
+            hist("\"event\":\"stable\",\"after_watchdog_resets\":%u", consec_wd_resets);
+            stable_written = 1;
+        }
+    }
+    return 0;
+}
+
+/* ------------------------------------------------------ resource manager */
+
+static int client_svc(RESMGR_OCB_T *ocb)
+{
+    for (int i = 0; i < MAX_CLIENTS; i++) if (clients[i].ocb == ocb) return clients[i].svc;
+    return -1;
+}
+
+static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
+{
+    int stt = iofunc_devctl_default(ctp, msg, ocb);
+    if (stt != _RESMGR_DEFAULT) return stt;
+    void *data = _DEVCTL_DATA(msg->i);
+    uint64_t t = now_ms();
+    switch (msg->i.dcmd) {
+    case DCMD_KG_REGISTER: {
+        struct kg_register_msg r;
+        if (msg->i.nbytes < sizeof r) return EINVAL;
+        memcpy(&r, data, sizeof r);
+        r.name[KG_NAME_MAX - 1] = '\0';
+        int svc = kg_on_register(&st, r.name, r.window_ms, (r.flags & KG_CRITICAL) != 0, ctp->info.pid, t);
+        if (svc < 0) return ENOSPC;
+        int slot = -1;
+        for (int i = 0; i < MAX_CLIENTS; i++) if (clients[i].ocb == ocb || (slot < 0 && clients[i].ocb == NULL)) slot = i;
+        if (slot < 0) return ENOSPC;
+        clients[slot].ocb = ocb;
+        clients[slot].svc = svc;
+        hist("\"event\":\"register\",\"service\":\"%s\",\"pid\":%d", r.name, ctp->info.pid);
+        break;
+    }
+    case DCMD_KG_PROGRESS: {
+        struct kg_progress_msg p;
+        int svc = client_svc(ocb);
+        if (svc < 0 || msg->i.nbytes < sizeof p) return EINVAL;
+        memcpy(&p, data, sizeof p);
+        kg_on_progress(&st, svc, p.work, t);
+        break;
+    }
+    case DCMD_KG_HEARTBEAT: {
+        int svc = client_svc(ocb);
+        if (svc < 0) return EINVAL;
+        kg_on_heartbeat(&st, svc, t);
+        break;
+    }
+    default:
+        return ENOSYS;
+    }
+    memset(&msg->o, 0, sizeof msg->o);
+    return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o);
+}
+
+/* the kernel tells us when a client closes or dies */
+static int io_close_ocb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb)
+{
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        if (clients[i].ocb != ocb) continue;
+        int svc = clients[i].svc;
+        clients[i].ocb = NULL;
+        if (svc >= 0 && svc < st.nsvc) {
+            hist("\"event\":\"disconnect\",\"service\":\"%s\",\"pid\":%d", st.svc[svc].name, st.svc[svc].pid);
+            kg_on_disconnect(&st, svc, now_ms());
+        }
+    }
+    return iofunc_close_ocb_default(ctp, reserved, ocb);
+}
+
+static int render_status(char *buf, size_t cap)
+{
+    uint64_t t = now_ms();
+    int n = snprintf(buf, cap, "{\"boot\":%u,\"mode\":\"%s\",\"degraded\":%s,\"kicking\":%s,\"kicks\":%" PRIu64
+                     ",\"kick_failures\":%" PRIu64 ",\"consecutive_watchdog_resets\":%u,\"services\":[",
+                     boot_no, opt.mode == KG_MODE_HEARTBEAT ? "heartbeat" : "progress",
+                     st.policy.degraded ? "true" : "false", st.stop_kicking ? "false" : "true",
+                     kicks, kick_failures, consec_wd_resets);
+    for (int i = 0; i < st.nsvc && n > 0 && (size_t)n < cap; i++) {
+        const kg_svc_t *s = &st.svc[i];
+        uint64_t last = opt.mode == KG_MODE_HEARTBEAT ? s->last_heartbeat_ms : s->last_progress_ms;
+        n += snprintf(buf + n, cap - (size_t)n,
+                      "%s{\"name\":\"%s\",\"pid\":%d,\"connected\":%s,\"critical\":%s,\"window_ms\":%u,"
+                      "\"since_progress_ms\":%" PRIu64 ",\"work\":%" PRIu64 ",\"rung\":\"%s\",\"incidents\":%u}",
+                      i ? "," : "", s->name, s->pid, s->connected ? "true" : "false", s->critical ? "true" : "false",
+                      s->window_ms, t > last ? t - last : 0, s->work, kg_rung_name(s->rung), s->incidents);
+    }
+    if (n > 0 && (size_t)n < cap) n += snprintf(buf + n, cap - (size_t)n, "]}\n");
+    return n;
+}
+
+static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
+{
+    int stt = iofunc_read_verify(ctp, msg, ocb, NULL);
+    if (stt != EOK) return stt;
+    if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
+    static char buf[STATUS_MAX];
+    int len = render_status(buf, sizeof buf);
+    if (len < 0) len = 0;
+    if ((size_t)len >= sizeof buf) len = (int)sizeof buf - 1;
+    off_t off = ocb->offset;
+    size_t avail = off < len ? (size_t)(len - off) : 0;
+    size_t nbytes = avail < msg->i.nbytes ? avail : msg->i.nbytes;
+    if (nbytes > 0) {
+        SETIOV(ctp->iov, buf + off, nbytes);
+        ocb->offset += (off_t)nbytes;
+        _IO_SET_READ_NBYTES(ctp, (int)nbytes);
+        return _RESMGR_NPARTS(1);
+    }
+    _IO_SET_READ_NBYTES(ctp, 0);
+    return _RESMGR_NPARTS(0);
+}
+
+/* ------------------------------------------------------------------ boot */
+
+static void boot_accounting(void)
+{
+    mkdir(opt.dir, 0755);
+    snprintf(path_cause, sizeof path_cause, "%s/cause.json", opt.dir);
+    snprintf(path_boot, sizeof path_boot, "%s/boot.json", opt.dir);
+    snprintf(path_hist, sizeof path_hist, "%s/history.jsonl", opt.dir);
+
+    char buf[1024];
+    unsigned boots = 0, consec = 0;
+    if (kg_read_file(path_boot, buf, sizeof buf) > 0) {
+        char *p = strstr(buf, "\"boots\":");
+        if (p) boots = (unsigned)strtoul(p + 8, NULL, 10);
+        p = strstr(buf, "\"consecutive_watchdog_resets\":");
+        if (p) consec = (unsigned)strtoul(p + 30, NULL, 10);
+    }
+    boot_no = boots + 1;
+
+    int prev_wd = 0;
+    for (int i = 0; i < 100 && wdt_open_and_arm(0) != 0; i++) usleep(100000);
+    struct qwdt_info in;
+    memset(&in, 0, sizeof in);
+    if (wdt_fd >= 0 && qwdt_info(wdt_fd, &in) == 0) prev_wd = in.status.prev_reset != 0;
+
+    char cause[640] = "null";
+    if (prev_wd) {
+        consec++;
+        if (kg_read_file(path_cause, cause, sizeof cause) <= 0) snprintf(cause, sizeof cause, "\"unrecorded\"");
+        trim(cause);
+        qwdt_clear_prev(wdt_fd);
+    } else {
+        consec = 0;
+    }
+    consec_wd_resets = consec;
+    if (opt.boot_loop_limit > 0 && consec >= opt.boot_loop_limit) st.policy.degraded = 1;
+
+    int len = snprintf(buf, sizeof buf, "{\"boots\":%u,\"consecutive_watchdog_resets\":%u}\n", boot_no, consec);
+    kg_durable_write(path_boot, buf, (size_t)len);
+    hist("\"event\":\"boot\",\"previous_reset\":\"%s\",\"consecutive_watchdog_resets\":%u,\"degraded\":%s,\"previous_cause\":%s",
+         prev_wd ? "watchdog" : "other", consec, st.policy.degraded ? "true" : "false", cause);
+    logm("boot %u: previous reset %s, consecutive watchdog resets %u%s", boot_no,
+         prev_wd ? "was the watchdog" : "was not the watchdog", consec, st.policy.degraded ? " -> DEGRADED MODE" : "");
+}
+
+int main(int argc, char **argv)
+{
+    int c;
+    while ((c = getopt(argc, argv, "c:m:p:P:t:g:R:L:S:d:w:v")) != -1) {
+        switch (c) {
+        case 'c': opt.config = optarg; break;
+        case 'm': opt.mode = strcmp(optarg, "heartbeat") == 0 ? KG_MODE_HEARTBEAT : KG_MODE_PROGRESS; break;
+        case 'p': opt.prio = atoi(optarg); break;
+        case 'P': opt.period_ms = (uint32_t)strtoul(optarg, NULL, 0); break;
+        case 't': opt.hw_timeout_ms = (uint32_t)strtoul(optarg, NULL, 0); break;
+        case 'g': opt.grace_ms = (uint32_t)strtoul(optarg, NULL, 0); break;
+        case 'R': opt.svc_restarts = (uint32_t)strtoul(optarg, NULL, 0); break;
+        case 'L': opt.boot_loop_limit = (uint32_t)strtoul(optarg, NULL, 0); break;
+        case 'S': opt.stable_ms = (uint32_t)strtoul(optarg, NULL, 0); break;
+        case 'd': opt.dir = optarg; break;
+        case 'w': opt.wdt_path = optarg; break;
+        case 'v': opt.verbose++; break;
+        default:
+            fprintf(stderr, "usage: kickgated [-c cfg] [-m progress|heartbeat] [-p prio] [-P period_ms] [-t hw_timeout_ms]\n"
+                            "                 [-g grace_ms] [-R svc_restarts] [-L boot_loop_limit] [-S stable_ms] [-d dir] [-w wdt] [-v]\n");
+            return 2;
+        }
+    }
+    struct sched_param sp = { .sched_priority = opt.prio };
+    pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
+    mlockall(MCL_CURRENT | MCL_FUTURE);
+
+    kg_policy_t pol = { .mode = opt.mode, .grace_ms = opt.grace_ms, .svc_restarts_max = opt.svc_restarts };
+    kg_init(&st, &pol, now_ms());
+    load_config();
+    boot_accounting();
+    if (wdt_open_and_arm(1) != 0) logm("cannot arm %s: %s", opt.wdt_path, strerror(errno));
+
+    dispatch_t *dpp = dispatch_create_channel(-1, DISPATCH_FLAG_NOLOCK);
+    static resmgr_connect_funcs_t cf;
+    static resmgr_io_funcs_t io;
+    static iofunc_attr_t attr;
+    iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &cf, _RESMGR_IO_NFUNCS, &io);
+    io.devctl = io_devctl;
+    io.read = io_read;
+    io.close_ocb = io_close_ocb;
+    iofunc_attr_init(&attr, S_IFCHR | 0666, NULL, NULL);
+    resmgr_attr_t ra;
+    memset(&ra, 0, sizeof ra);
+    ra.nparts_max = 1;
+    ra.msg_max_size = 1024;
+    if (secpol_resmgr_attach(NULL, dpp, &ra, KG_PATH, _FTYPE_ANY, 0, &cf, &io, &attr, NULL) == -1) {
+        logm("attach %s: %s", KG_PATH, strerror(errno));
+        return 1;
+    }
+
+    /* periodic evaluation: a timer pulse delivered at our priority, above the services */
+    int code = pulse_attach(dpp, MSG_FLAG_ALLOC_PULSE, 0, on_tick, NULL);
+    int coid = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
+    struct sigevent ev;
+    SIGEV_PULSE_INIT(&ev, coid, (short)opt.prio, (short)code, 0);
+    timer_t tid;
+    timer_create(CLOCK_MONOTONIC, &ev, &tid);
+    struct itimerspec its = {
+        .it_value = { .tv_sec = opt.period_ms / 1000, .tv_nsec = (long)(opt.period_ms % 1000) * 1000000L },
+        .it_interval = { .tv_sec = opt.period_ms / 1000, .tv_nsec = (long)(opt.period_ms % 1000) * 1000000L },
+    };
+    timer_settime(tid, 0, &its, NULL);
+    logm("supervising %d services, mode=%s, period=%u ms, watchdog=%u ms, priority=%d",
+         st.nsvc, opt.mode == KG_MODE_HEARTBEAT ? "heartbeat" : "progress", opt.period_ms, opt.hw_timeout_ms, opt.prio);
+
+    dispatch_context_t *ctp = dispatch_context_alloc(dpp);
+    for (;;) {
+        dispatch_context_t *n = dispatch_block(ctp);
+        if (n == NULL) continue;
+        ctp = n;
+        dispatch_handler(ctp);
+    }
+}

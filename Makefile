@@ -1,0 +1,61 @@
+# Kickgate build. Target binaries need the QNX SDP 8.0 environment (qcc); on macOS run
+# `tools/sdp-shell.sh make` to build inside the x86_64 container. Host tests need only cc.
+#
+#   make            QNX x86_64 binaries into out/x86_64/
+#   make ARCH=aarch64le
+#   make test-host  OS-independent unit tests with the host compiler
+
+ARCH    ?= x86_64
+OUT     := out/$(ARCH)
+CC      := qcc -Vgcc_nto$(ARCH)
+CFLAGS  := -std=gnu11 -O2 -g -Wall -Wextra -Werror -Wshadow -Wconversion -Wno-sign-conversion \
+           -Ilib/qwdt/include -Ilib/kgate/include -Ikickgated
+AR      := nto$(ARCH)-ar
+
+QWDT_SRC  := lib/qwdt/src/backend_i6300esb.c lib/qwdt/src/backend_soft.c lib/qwdt/src/qwdt_registry.c lib/qwdt/src/qwdt_client.c
+KGATE_SRC := lib/kgate/src/kgate.c
+
+BINS := $(OUT)/qwdtd $(OUT)/wdtctl $(OUT)/kickgated $(OUT)/kgctl $(OUT)/station-svc $(OUT)/hbkick
+
+all: $(BINS)
+
+$(OUT):
+	mkdir -p $@
+
+$(OUT)/libqwdt.a: $(QWDT_SRC) lib/qwdt/include/qwdt/qwdt.h | $(OUT)
+	rm -f $@ $(OUT)/qwdt_*.o
+	for f in $(QWDT_SRC); do $(CC) $(CFLAGS) -c $$f -o $(OUT)/qwdt_$$(basename $$f .c).o || exit 1; done
+	$(AR) rcs $@ $(OUT)/qwdt_*.o
+
+$(OUT)/libkgate.a: $(KGATE_SRC) lib/kgate/include/kgate/kgate.h | $(OUT)
+	$(CC) $(CFLAGS) -c $(KGATE_SRC) -o $(OUT)/kgate.o
+	$(AR) rcs $@ $(OUT)/kgate.o
+
+$(OUT)/qwdtd: drivers/qwdtd/qwdtd.c $(OUT)/libqwdt.a
+	$(CC) $(CFLAGS) -o $@ $< $(OUT)/libqwdt.a -lpci -lsecpol
+
+$(OUT)/wdtctl: tools/wdtctl/wdtctl.c $(OUT)/libqwdt.a
+	$(CC) $(CFLAGS) -o $@ $< $(OUT)/libqwdt.a
+
+$(OUT)/kickgated: kickgated/kickgated.c kickgated/ladder.c kickgated/record.c kickgated/record.h kickgated/ladder.h $(OUT)/libqwdt.a
+	$(CC) $(CFLAGS) -o $@ kickgated/kickgated.c kickgated/ladder.c kickgated/record.c $(OUT)/libqwdt.a -lsecpol
+
+$(OUT)/kgctl: tools/kgctl/kgctl.c $(OUT)/libkgate.a
+	$(CC) $(CFLAGS) -o $@ $< $(OUT)/libkgate.a
+
+$(OUT)/station-svc: services/station/station-svc.c $(OUT)/libkgate.a
+	$(CC) $(CFLAGS) -o $@ $< $(OUT)/libkgate.a
+
+$(OUT)/hbkick: services/hbkick/hbkick.c $(OUT)/libqwdt.a
+	$(CC) $(CFLAGS) -o $@ $< $(OUT)/libqwdt.a
+
+HOSTCC ?= cc
+test-host:
+	mkdir -p out/host
+	$(HOSTCC) -std=c11 -Wall -Wextra -Werror -Ikickgated -o out/host/test_ladder tests/host/test_ladder.c kickgated/ladder.c
+	out/host/test_ladder
+
+clean:
+	rm -rf out
+
+.PHONY: all clean test-host

@@ -1,0 +1,38 @@
+<!-- Kickgate components (mkqnximage local/snippets/slm.custom) -->
+
+  <!-- watchdog resource manager: restartable; adopts a running hardware timer -->
+  <SLM:component name="qwdtd">
+    <SLM:depend>pci-server-patchup</SLM:depend>
+    <SLM:depend state="stateless">root-fs</SLM:depend>
+    <SLM:command>/system/bin/qwdtd</SLM:command>
+    <SLM:args>-b i6300esb -p 50</SLM:args>
+    <SLM:waitfor wait="pathname">/dev/watchdog0</SLM:waitfor>
+  </SLM:component>
+
+  <!-- progress-gated supervisor: priority 40, above every supervised service -->
+  <SLM:component name="kickgated">
+    <SLM:depend>qwdtd</SLM:depend>
+    <SLM:depend state="stateless">root-fs</SLM:depend>
+    <SLM:command>/system/bin/kickgated</SLM:command>
+    <SLM:args>-c /system/etc/kickgate.conf -p 40</SLM:args>
+    <SLM:waitfor wait="pathname">/dev/kickgate</SLM:waitfor>
+  </SLM:component>
+
+  <!-- demo remote-station services (libkgate clients) -->
+  <SLM:component name="sampler">
+    <SLM:depend state="stateless">root-fs</SLM:depend>
+    <SLM:command>/system/bin/station-svc</SLM:command>
+    <SLM:args>-n sampler -w 2000 -i 100 -p 12 -c</SLM:args>
+  </SLM:component>
+
+  <SLM:component name="uplink">
+    <SLM:depend state="stateless">root-fs</SLM:depend>
+    <SLM:command>/system/bin/station-svc</SLM:command>
+    <SLM:args>-n uplink -w 3000 -i 500 -p 11 -c</SLM:args>
+  </SLM:component>
+
+  <SLM:component name="writer">
+    <SLM:depend state="stateless">root-fs</SLM:depend>
+    <SLM:command>/system/bin/station-svc</SLM:command>
+    <SLM:args>-n writer -w 3000 -i 250 -p 10 -c</SLM:args>
+  </SLM:component>
