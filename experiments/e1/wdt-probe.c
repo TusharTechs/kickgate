@@ -23,6 +23,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <sys/neutrino.h>
+#include <hw/inout.h>
 #include <pci/pci.h>
 
 #define WDT_VID           0x8086u
@@ -145,6 +146,52 @@ static void print_state(void)
            config, lock, (lock & LOCK_ENABLE) != 0, (reload & PREV_REBOOT_MASK) != 0);
 }
 
+/*
+ * Configuration writes to the watchdog's device registers.
+ *
+ * The QEMU model only acts on an exact-width access (16-bit at 0x60, 8-bit at 0x68).
+ * The x86 PCI library performs these writes as 32-bit accesses on the configuration
+ * data port, which the model stores as plain config bytes without arming the timer.
+ * Mode "port" (default) issues an exact-width configuration cycle through the x86
+ * configuration mechanism #1 ports with interrupts disabled for the two-step access.
+ * Mode "libpci" uses pci_device_cfg_wr8/16 (WDT_CFG_ACCESS=libpci) for comparison.
+ */
+#define CF8_ADDR 0xcf8u
+#define CFC_DATA 0xcfcu
+static int use_libpci_cfg;
+
+static void cfg_port_write(unsigned off, uint32_t v, unsigned width)
+{
+    static uintptr_t idx, dat;
+    if (idx == 0) { idx = mmap_device_io(4, CF8_ADDR); dat = mmap_device_io(4, CFC_DATA); }
+    uint32_t addr = 0x80000000u | ((uint32_t)PCI_BUS(bdf) << 16) | ((uint32_t)PCI_DEV(bdf) << 11)
+                  | ((uint32_t)PCI_FUNC(bdf) << 8) | (off & 0xfcu);
+    InterruptDisable();
+    out32(idx, addr);
+    if (width == 1) out8(dat + (off & 3u), (uint8_t)v);
+    else            out16(dat + (off & 2u), (uint16_t)v);
+    out32(idx, 0);
+    InterruptEnable();
+}
+
+static int cfg_w8(unsigned off, uint8_t v)
+{
+    if (!use_libpci_cfg) { cfg_port_write(off, v, 1); return 0; }
+    uint8_t back = 0;
+    pci_err_t e = pci_device_cfg_wr8(hdl, off, v, &back);
+    if (e != PCI_ERR_OK) { fprintf(stderr, "wdt-probe: cfg_wr8 0x%02x <- 0x%02x: %s\n", off, v, pci_strerror(e)); return -1; }
+    return 0;
+}
+
+static int cfg_w16(unsigned off, uint16_t v)
+{
+    if (!use_libpci_cfg) { cfg_port_write(off, v, 2); return 0; }
+    uint16_t back = 0;
+    pci_err_t e = pci_device_cfg_wr16(hdl, off, v, &back);
+    if (e != PCI_ERR_OK) { fprintf(stderr, "wdt-probe: cfg_wr16 0x%02x <- 0x%04x: %s\n", off, v, pci_strerror(e)); return -1; }
+    return 0;
+}
+
 static int write_record(const char *path, unsigned t1, unsigned t2, unsigned kicks)
 {
     char tmp[256];
@@ -164,6 +211,8 @@ int main(int argc, char **argv)
 {
     if (argc < 2) { fprintf(stderr, "usage: wdt-probe info|run|stop ...\n"); return 2; }
     setvbuf(stdout, NULL, _IOLBF, 0);
+    const char *acc = getenv("WDT_CFG_ACCESS");
+    use_libpci_cfg = acc != NULL && strcmp(acc, "libpci") == 0;
     if (open_device() != 0) return 1;
 
     if (strcmp(argv[1], "info") == 0) {
@@ -172,9 +221,9 @@ int main(int argc, char **argv)
     }
     if (strcmp(argv[1], "stop") == 0) {
         kick();
-        pci_device_cfg_wr8(hdl, CFG_LOCK, 0, NULL);
+        int rc = cfg_w8(CFG_LOCK, 0);
         print_state();
-        return 0;
+        return rc == 0 ? 0 : 1;
     }
     if (strcmp(argv[1], "run") == 0 && argc >= 6) {
         unsigned t1 = (unsigned)strtoul(argv[2], NULL, 0), t2 = (unsigned)strtoul(argv[3], NULL, 0);
@@ -184,11 +233,11 @@ int main(int argc, char **argv)
         tty_fd = open("/dev/ser1", O_WRONLY);
         print_state();
         /* reboot enabled (bit clear), 1 kHz scale, interrupt type 0 */
-        pci_device_cfg_wr16(hdl, CFG_CONFIG, 0, NULL);
+        if (cfg_w16(CFG_CONFIG, 0) != 0) return 1;
         preload(REG_TIMER1, t1);
         preload(REG_TIMER2, t2);
         kick();
-        pci_device_cfg_wr8(hdl, CFG_LOCK, LOCK_ENABLE, NULL);
+        if (cfg_w8(CFG_LOCK, LOCK_ENABLE) != 0) return 1;
         LOG("wdt-probe: armed t1=%u t2=%u kick_ms=%u kicks=%u t=%" PRIu64 "\n", t1, t2, kick_ms, kicks, now_ms());
         print_state();
 

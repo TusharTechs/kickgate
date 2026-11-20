@@ -37,7 +37,7 @@ case "$MACHINE" in
 esac
 [[ "$WDT_ACTION" != none ]] && args+=(-action "watchdog=$WDT_ACTION")
 if [[ "${TRACE:-0}" == 1 ]]; then
-  args+=(-trace 'pci_cfg_*' -trace 'memory_region_ops_*' -D "$out/qemu-trace.log")
+  args+=(-trace pci_cfg_write -trace memory_region_ops_write -D "$out/qemu-trace.log")
 fi
 
 {
