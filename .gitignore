@@ -1,0 +1,19 @@
+# build and run artefacts — never commit QNX images or SDP content
+run/
+out/
+build/
+image/work/
+*.ifs
+*.qcow2
+*.img
+disk-qemu*
+*.o
+*.a
+*.so
+*.so.*
+*.kev
+__pycache__/
+.venv/
+.DS_Store
+.env
+.env.*
