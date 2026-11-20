@@ -3,7 +3,9 @@
 # emulated Intel 6300ESB watchdog, QMP, serial log and PCI/MMIO tracing.
 #   scripts/run-qemu.sh <disk-image> [run-id]
 # Environment:
-#   MACHINE=q35|q35-bridge|pc   (default q35-bridge)
+#   MACHINE=pc|q35|q35-bridge   (default pc, as used by QNX's own QEMU runner)
+#   CPU=IvyBridge|max           (default IvyBridge)
+#   ICOUNT=1|0                  deterministic virtual time (default 1)
 #   WDT_ACTION=pause|reset|none (default pause)
 #   TRACE=1                     enable pci_cfg_* / memory_region_ops_* tracing
 #   SSH_PORT=2222               host port forwarded to guest :22
@@ -13,16 +15,20 @@ run_id="${2:-$(date +%Y%m%d-%H%M%S)}"
 here="$(cd "$(dirname "$0")/.." && pwd)"
 out="$here/run/$run_id"; mkdir -p "$out"
 
-MACHINE="${MACHINE:-q35-bridge}"
+MACHINE="${MACHINE:-pc}"
+CPU="${CPU:-IvyBridge}"
+ICOUNT="${ICOUNT:-1}"
 WDT_ACTION="${WDT_ACTION:-pause}"
 SSH_PORT="${SSH_PORT:-2222}"
 
-args=(-cpu IvyBridge -m 2G -smp 1 -icount shift=0,sleep=off
-      -drive "file=$disk,format=raw,if=virtio"
+args=(-cpu "$CPU" -m 2G -smp 1
+      -drive "file=$disk,format=raw,if=ide"
       -netdev "user,id=n0,hostfwd=tcp::${SSH_PORT}-:22" -device virtio-net-pci,netdev=n0
+      -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0
       -qmp "unix:$out/qmp.sock,server,nowait"
       -serial "file:$out/serial.log" -display none)
 [[ "$WDT_ACTION" != reset ]] && args+=(-no-reboot)
+[[ "$ICOUNT" == 1 ]] && args+=(-icount shift=0,sleep=off)
 case "$MACHINE" in
   q35)        args+=(-machine q35 -device i6300esb) ;;
   q35-bridge) args+=(-machine q35 -device pcie-pci-bridge,id=br0 -device i6300esb,bus=br0) ;;
