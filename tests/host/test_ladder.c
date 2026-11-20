@@ -113,17 +113,33 @@ static void test_heartbeat_mode_misses_livelock(void)
 
 static void test_degraded_never_stops_kicking(void)
 {
+    /* after the boot-loop limit: never stop kicking, restart only the failing service,
+     * with growing gaps; the group is restarted once (rung 2) and then left alone */
     kg_state_t st; kg_policy_t p = policy(KG_MODE_PROGRESS, 1);
     kg_init(&st, &p, 0);
-    kg_add_service(&st, "uplink", 2000, 1, NULL, NULL);
+    kg_add_service(&st, "uplink", 2000, 1, NULL, "station");
     kg_on_register(&st, "uplink", 2000, 1, 100, 0);
-    int kind, group = 0;
-    for (uint64_t t = 500; t <= 60000; t += 500) {
+    int kind, group = 0, svc_after_group = 0;
+    uint64_t last_restart = 0, prev_gap = 0;
+    int gaps_grew = 1;
+    for (uint64_t t = 500; t <= 600000; t += 500) {
         CHECK(step(&st, t, &kind, NULL) == 1);
-        if (kind == KG_ACT_RESTART_GROUP) group++;
         CHECK(kind != KG_ACT_STOP_KICKING);
+        if (kind == KG_ACT_RESTART_GROUP) group++;
+        if (kind == KG_ACT_RESTART_SVC && group > 0) {
+            svc_after_group++;
+            if (last_restart) {
+                uint64_t gap = t - last_restart;
+                if (prev_gap && gap < prev_gap && gap < 60000) gaps_grew = 0;
+                prev_gap = gap;
+            }
+            last_restart = t;
+        }
     }
-    CHECK(group >= 2);
+    CHECK(group == 1);
+    CHECK(svc_after_group >= 5);
+    CHECK(gaps_grew);
+    CHECK(prev_gap <= 61000);
 }
 
 static void test_never_registered_critical_service_escalates(void)

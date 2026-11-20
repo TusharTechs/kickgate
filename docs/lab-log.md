@@ -47,3 +47,20 @@ Corrections made while analysing (disclosed):
 Lessons that carry into Kickgate:
 1. The reset-cause record must make the rename durable (directory fsync + filesystem commit), or the record of why the machine reset is lost by the reset itself.
 2. Exact-width configuration cycles are required for this device model; the driver keeps a library-path mode so the oracle can show the difference.
+
+## 2026-11-21 — Kickgate core on QNX 8.0 (development runs, not the pre-registered campaign)
+Image: `tools/build-image.sh` (mkqnximage `--slm=yes` + `image/snippets`). slm starts qwdtd (i6300esb backend), kickgated (priority 40), and three station services (sampler, uplink, writer; priorities 10–12). QEMU `-action watchdog=reset`, TCG without icount. Single runs; counts and the pre-registered campaign come later.
+
+| Scenario | Observed |
+|---|---|
+| transient livelock in uplink | stalled past its 3 s window → slm restart → new instance registers and completes work → `recovered` |
+| sticky livelock (cleared only by reboot) | restart-service ×2 → restart-group → cause written → stop-kicking → hardware reset → next boot reports `previous_reset: watchdog` with the full cause → `stable` after 60 s |
+| SIGKILL qwdtd | slm restarts it; the new instance adopts the running timer (`adopted: 1`); kickgated keeps kicking; no reset |
+| SIGKILL kickgated | slm restarts it; recognised as a daemon restart within the same boot, not a new boot; no reset |
+| persistent livelock (survives reboot) | three consecutive watchdog resets, then boot 4 enters degraded mode: no further resets; only uplink is retried with growing gaps (3.5, 6, 12.5, 24 s); sampler and writer keep running with unchanged pids |
+
+Defects found and fixed while doing this:
+1. Ladder never escalated past rung 1: a restarted instance's registration counted as recovery. Recovery now requires work completed after the last action (regression tests added).
+2. kickgated had a stateful slm dependency on qwdtd, so killing the driver also stopped the supervisor; now stateless.
+3. slm's default recovery budget (2 restarts per minute) means repeated driver deaths eventually leave nothing to kick the watchdog. The hardware then resets the machine, which is the intended last resort; kickgated now records `watchdog-driver-unavailable` as the cause before that can happen.
+4. Degraded mode restarted the whole group repeatedly; it now retries only the failing service with exponential backoff (cap 60 s).

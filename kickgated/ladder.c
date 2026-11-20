@@ -20,6 +20,7 @@ void kg_init(kg_state_t *st, const kg_policy_t *policy, uint64_t now_ms)
     memset(st, 0, sizeof *st);
     st->policy = *policy;
     if (st->policy.svc_restarts_max == 0) st->policy.svc_restarts_max = 1;
+    if (st->policy.backoff_max_ms == 0) st->policy.backoff_max_ms = 60000;
     st->start_ms = now_ms;
 }
 
@@ -135,12 +136,14 @@ int kg_evaluate(kg_state_t *st, uint64_t now_ms, kg_action_t *out, int max, int 
                 push(out, max, &n, KG_ACT_RECOVERED, i, s->rung, 0);
                 s->rung = KG_RUNG_HEALTHY;
                 s->svc_restarts = 0;
+                s->backoff_ms = 0;
             }
             continue;
         }
         /* unhealthy: escalate at most once per grace period, and only once the window
          * has really expired since the last evidence or (re)start */
-        if (s->rung != KG_RUNG_HEALTHY && now_ms < s->rung_since_ms + st->policy.grace_ms) continue;
+        uint32_t wait = s->backoff_ms > st->policy.grace_ms ? s->backoff_ms : st->policy.grace_ms;
+        if (s->rung != KG_RUNG_HEALTHY && now_ms < s->rung_since_ms + wait) continue;
         if (s->connected && stalled <= s->window_ms) continue;
 
         switch (s->rung) {
@@ -161,8 +164,11 @@ int kg_evaluate(kg_state_t *st, uint64_t now_ms, kg_action_t *out, int max, int 
             break;
         case KG_RUNG_GROUP_RESTART:
             if (st->policy.degraded) {
-                /* boot-loop limit reached: keep the box up, keep trying the group */
-                push(out, max, &n, KG_ACT_RESTART_GROUP, i, s->rung, stalled);
+                /* Boot-loop limit reached: keep the machine up and the healthy services
+                 * running; retry only the failing service, backing off exponentially. */
+                uint32_t b = s->backoff_ms ? s->backoff_ms * 2u : st->policy.grace_ms * 2u;
+                s->backoff_ms = b > st->policy.backoff_max_ms ? st->policy.backoff_max_ms : b;
+                push(out, max, &n, KG_ACT_RESTART_SVC, i, s->rung, stalled);
             } else {
                 s->rung = KG_RUNG_RESET;
                 st->stop_kicking = 1;

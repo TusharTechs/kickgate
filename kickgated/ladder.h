@@ -41,13 +41,16 @@ typedef struct {
     uint64_t  rung_since_ms;
     uint32_t  svc_restarts;        /* restarts at rung 1 in the current incident */
     uint32_t  incidents;
+    uint32_t  backoff_ms;          /* degraded mode: delay before the next restart */
 } kg_svc_t;
 
 typedef struct {
     kg_mode_t mode;
     uint32_t  grace_ms;            /* after an action, wait this long before judging again */
     uint32_t  svc_restarts_max;    /* rung-1 restarts before escalating to the group */
-    int       degraded;            /* boot-loop limit reached: never stop kicking */
+    int       degraded;            /* boot-loop limit reached: never stop kicking; restart only
+                                      the failing service, with exponential backoff */
+    uint32_t  backoff_max_ms;      /* cap for degraded-mode backoff (default 60000) */
 } kg_policy_t;
 
 typedef enum {
