@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Log QEMU QMP events (JSON lines) until the socket closes or a stop condition is met.
+"""Log QEMU QMP events (JSON lines) until the socket closes, a stop event, or a timeout.
 
     qmp_log.py <qmp.sock> <out.jsonl> [--stop-on WATCHDOG|RESET|...] [--timeout SEC]
 
-Each line: {"host_time": <float>, "event": <name>, "data": {...}}. With --stop-on the
-logger exits after the named event has been seen (status remains as QEMU left it).
+Each line: {"host_time": <float>, "event": <name>, "data": {...}}.
 """
 import json
+import select
 import socket
 import sys
 import time
@@ -17,8 +17,7 @@ def main() -> int:
         print(__doc__, file=sys.stderr)
         return 2
     sock_path, out_path = sys.argv[1], sys.argv[2]
-    stop_on = None
-    timeout = 3600.0
+    stop_on, timeout = None, 3600.0
     args = sys.argv[3:]
     while args:
         a = args.pop(0)
@@ -27,8 +26,8 @@ def main() -> int:
         elif a == "--timeout":
             timeout = float(args.pop(0))
 
-    deadline = time.time() + 30
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    deadline = time.time() + 30
     while True:
         try:
             s.connect(sock_path)
@@ -38,28 +37,36 @@ def main() -> int:
                 print("qmp_log: cannot connect", file=sys.stderr)
                 return 1
             time.sleep(0.2)
-    f = s.makefile("rw")
-    f.readline()  # greeting
-    f.write(json.dumps({"execute": "qmp_capabilities"}) + "\n")
-    f.flush()
+
+    buf = b""
+    sent_caps = False
     end = time.time() + timeout
     with open(out_path, "a") as out:
-        s.settimeout(1.0)
         while time.time() < end:
-            try:
-                line = f.readline()
-            except (socket.timeout, TimeoutError):
+            r, _, _ = select.select([s], [], [], 1.0)
+            if not r:
                 continue
-            if not line:
+            chunk = s.recv(65536)
+            if not chunk:
                 break
-            msg = json.loads(line)
-            if "event" not in msg:
-                continue
-            rec = {"host_time": time.time(), "event": msg["event"], "data": msg.get("data", {})}
-            out.write(json.dumps(rec) + "\n")
-            out.flush()
-            if stop_on and msg["event"] == stop_on:
-                return 0
+            buf += chunk
+            while b"\n" in buf:
+                line, buf = buf.split(b"\n", 1)
+                line = line.strip()
+                if not line:
+                    continue
+                msg = json.loads(line)
+                if "QMP" in msg and not sent_caps:
+                    s.sendall(b'{"execute":"qmp_capabilities"}\n')
+                    sent_caps = True
+                    continue
+                if "event" not in msg:
+                    continue
+                rec = {"host_time": time.time(), "event": msg["event"], "data": msg.get("data", {})}
+                out.write(json.dumps(rec) + "\n")
+                out.flush()
+                if stop_on and msg["event"] == stop_on:
+                    return 0
     return 0
 
 

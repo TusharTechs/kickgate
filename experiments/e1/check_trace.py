@@ -14,7 +14,7 @@ import json
 import re
 import sys
 
-CFG = re.compile(r"pci_cfg_write\s+(?P<dev>\S+)\s+(?P<bus>\d+):(?P<slot>\d+)\s+@0x(?P<off>[0-9a-f]+)\s+<-\s+0x(?P<val>[0-9a-f]+)", re.I)
+CFG = re.compile(r"pci_cfg_write\s+(?P<dev>\S+)\s+(?P<bus>[0-9a-f]+):(?P<slot>[0-9a-f]+)(?:\.\d+)?\s+@0x(?P<off>[0-9a-f]+)\s+<-\s+0x(?P<val>[0-9a-f]+)", re.I)
 MMIO = re.compile(r"memory_region_ops_write\s+cpu\s+\d+\s+mr\s+\S+\s+addr\s+0x(?P<addr>[0-9a-f]+)\s+value\s+0x(?P<val>[0-9a-f]+)\s+size\s+(?P<size>\d+)(?:\s+name\s+'(?P<name>[^']*)')?", re.I)
 
 

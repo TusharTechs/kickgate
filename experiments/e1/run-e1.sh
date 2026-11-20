@@ -47,8 +47,9 @@ else
   ssh_t 'cat /data/wdt-probe.record; /data/wdt-probe info' > "$rd/after-reset.txt" 2>&1 || true
 fi
 
-echo '{"execute":"qmp_capabilities"}{"execute":"quit"}' | nc -U "$rd/qmp.sock" >/dev/null 2>&1 || kill "$qpid" 2>/dev/null || true
-wait "$qpid" 2>/dev/null || true
 kill "$lpid" 2>/dev/null || true
+pkill -f "$rd/qmp.sock" 2>/dev/null || true   # the QEMU process for this run
+kill "$qpid" 2>/dev/null || true
+for i in $(seq 1 20); do pgrep -f "$rd/qmp.sock" >/dev/null || break; sleep 0.5; done
 rm -f "$rd/disk.raw"
 echo "$id done"
