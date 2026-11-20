@@ -223,10 +223,33 @@ static int wdt_open_and_arm(int arm)
 
 static void kick(void)
 {
-    if (wdt_fd >= 0 && qwdt_kick(wdt_fd) == 0) { kicks++; return; }
+    static uint64_t failing_since;
+    static int cause_written;
+    if (wdt_fd >= 0 && qwdt_kick(wdt_fd) == 0) { kicks++; failing_since = 0; return; }
     /* qwdtd restarted (it adopts the running timer): reconnect and kick */
-    if (wdt_open_and_arm(1) == 0 && qwdt_kick(wdt_fd) == 0) { kicks++; return; }
+    if (wdt_open_and_arm(1) == 0 && qwdt_kick(wdt_fd) == 0) {
+        kicks++;
+        if (failing_since != 0) hist("\"event\":\"watchdog-driver-reconnected\",\"after_ms\":%" PRIu64, now_ms() - failing_since);
+        failing_since = 0;
+        return;
+    }
     kick_failures++;
+    uint64_t t = now_ms();
+    if (failing_since == 0) {
+        failing_since = t;
+        hist("\"event\":\"watchdog-driver-unreachable\",\"path\":\"%s\"", opt.wdt_path);
+    }
+    /* The hardware timer keeps counting without us. Before it can act, record why. */
+    if (!cause_written && t - failing_since >= opt.hw_timeout_ms / 2) {
+        char buf[384];
+        int n = snprintf(buf, sizeof buf,
+            "{\"cause\":\"watchdog-driver-unavailable\",\"path\":\"%s\",\"unreachable_ms\":%" PRIu64
+            ",\"boot\":%u,\"uptime_ms\":%" PRIu64 ",\"decision\":\"hardware watchdog left to expire\"}\n",
+            opt.wdt_path, t - failing_since, boot_no, t);
+        kg_durable_write(path_cause, buf, (size_t)n);
+        hist("\"event\":\"cause-recorded\",\"cause\":\"watchdog-driver-unavailable\"");
+        cause_written = 1;
+    }
 }
 
 /* --------------------------------------------------------- periodic tick */
@@ -382,7 +405,26 @@ static void boot_accounting(void)
         p = strstr(buf, "\"consecutive_watchdog_resets\":");
         if (p) consec = (unsigned)strtoul(p + 30, NULL, 10);
     }
+    /* A daemon restart within the same machine boot is not a new boot: /dev/shmem is RAM
+     * and only a reboot clears it. */
+    char marker[64];
+    if (kg_read_file("/dev/shmem/kickgated.boot", marker, sizeof marker) > 0) {
+        boot_no = (uint32_t)strtoul(marker, NULL, 10);
+        consec_wd_resets = consec;
+        if (opt.boot_loop_limit > 0 && consec >= opt.boot_loop_limit) st.policy.degraded = 1;
+        for (int i = 0; i < 100 && wdt_open_and_arm(0) != 0; i++) usleep(100000);
+        hist("\"event\":\"daemon-restart\",\"consecutive_watchdog_resets\":%u,\"degraded\":%s",
+             consec, st.policy.degraded ? "true" : "false");
+        logm("restarted within boot %u", boot_no);
+        return;
+    }
     boot_no = boots + 1;
+    {
+        char m[32];
+        int ml = snprintf(m, sizeof m, "%u\n", boot_no);
+        int mfd = open("/dev/shmem/kickgated.boot", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (mfd >= 0) { if (write(mfd, m, (size_t)ml) != ml) logm("boot marker write failed"); close(mfd); }
+    }
 
     int prev_wd = 0;
     for (int i = 0; i < 100 && wdt_open_and_arm(0) != 0; i++) usleep(100000);

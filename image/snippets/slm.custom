@@ -11,7 +11,7 @@
 
   <!-- progress-gated supervisor: priority 40, above every supervised service -->
   <SLM:component name="kickgated">
-    <SLM:depend>qwdtd</SLM:depend>
+    <SLM:depend state="stateless">qwdtd</SLM:depend>
     <SLM:depend state="stateless">root-fs</SLM:depend>
     <SLM:command>/system/bin/kickgated</SLM:command>
     <SLM:args>-c /system/etc/kickgate.conf -p 40</SLM:args>
