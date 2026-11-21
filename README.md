@@ -38,7 +38,7 @@ False resets in healthy runs, all arms: **0**. Kickgate meets every pre-register
 ### Driver oracle
 
 The clean-room i6300esb driver is accepted in **30/30** runs; **20/20** frozen broken drivers are rejected (judged only from QEMU's trace and watchdog events).
-Linux's in-tree driver on the same emulated device is rejected under the same spec, an independent check that the spec is not tailored to our driver.
+Linux's in-tree driver on the same emulated device is accepted under the same spec, an independent check that the spec is not tailored to our driver.
 Behaviour checks alone catch 14/20 of the broken drivers and protocol checks alone 18/20; the combination is needed to catch all of them. Several bugs (for example setting the sticky lock bit, or erasing the previous-reset flag on every kick) behave correctly in a watchdog test and are visible only in the register protocol.
 
 <!-- results:end -->

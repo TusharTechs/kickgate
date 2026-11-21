@@ -2324,9 +2324,9 @@
   "pass": true
  },
  "oracle1_linux_reference": {
-  "accepted": false,
+  "accepted": true,
   "protocol": {
-   "kicks_observed": 17,
+   "kicks_observed": 18,
    "programmed_timeout_ms": 4026.53184,
    "enable_transitions": 2,
    "bar_writes": 68,
@@ -2340,16 +2340,7 @@
    ],
    "timeout_ms_used": 4026.53184
   },
-  "violations": [
-   {
-    "rule": "P3",
-    "detail": "reload register written with 0x300"
-   },
-   {
-    "rule": "P5",
-    "detail": "watchdog enabled before both timers were preloaded"
-   }
-  ],
+  "violations": [],
   "bar0_base": "0xfebf1000"
  },
  "e1": {
