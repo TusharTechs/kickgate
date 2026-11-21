@@ -54,6 +54,7 @@ test-host:
 	mkdir -p out/host
 	$(HOSTCC) -std=c11 -Wall -Wextra -Werror -Ikickgated -o out/host/test_ladder tests/host/test_ladder.c kickgated/ladder.c
 	out/host/test_ladder
+	python3 tests/host/test_oracle_mcp.py
 
 clean:
 	rm -rf out

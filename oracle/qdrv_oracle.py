@@ -6,13 +6,14 @@ the device from QEMU's own trace (every PCI configuration cycle with its width, 
 access) and checks it against a declarative device spec; it then checks what the device
 did in response from QEMU's watchdog events and the guest's tick log.
 
-    qdrv_oracle.py check --spec oracle/specs/i6300esb.toml --trace run/x/qemu-trace.log
+    qdrv_oracle.py check --spec oracle/specs/i6300esb.toml --trace run/x/qemu-trace.log[.gz]
                          [--serial run/x/serial.log --qmp run/x/qmp-events.jsonl]
                          [--scenario kickstop|adopt] [--json]
 
 Exit status 0 = accepted, 1 = rejected. Stdlib only (Python 3.11+).
 """
 import argparse
+import gzip
 import json
 import re
 import sys
@@ -34,7 +35,8 @@ def load_events(trace_path, dev_name):
     events = []
     cf8_value = None
     bar_base = None
-    with open(trace_path, errors="replace") as fh:
+    opener = gzip.open if str(trace_path).endswith(".gz") else open
+    with opener(trace_path, "rt", errors="replace") as fh:
         for line in fh:
             m = MMIO.search(line)
             if not m:
@@ -208,6 +210,48 @@ def check_behaviour(serial, qmp_events, timeout_ms):
     return R, viol
 
 
+def judge(spec_path, trace_path, serial_path=None, qmp_path=None, scenario="kickstop", timeout_ms=0.0):
+    """Judge one recorded run. Returns the verdict dict (accepted, protocol, behaviour, violations)."""
+    spec = tomllib.load(open(spec_path, "rb"))
+    events, bar_base = load_events(trace_path, spec["device"]["name"])
+    serial = open(serial_path, errors="replace").read() if serial_path else ""
+    marks = {}
+    if scenario == "adopt":
+        # Phase 1 arms the watchdog, kicks N times and exits without any further write.
+        # Every device write after its N-th kick therefore belongs to the restarted driver.
+        m = re.search(r"phase1_kicks=(\d+)", serial)
+        marks["phase1_kicks"] = int(m.group(1)) if m else 0
+    pr, pv = check_protocol(events, spec, scenario, marks)
+    qmp = []
+    if qmp_path:
+        with open(qmp_path) as fh:
+            qmp = [json.loads(l) for l in fh if l.strip()]
+    timeout = timeout_ms or pr.get("programmed_timeout_ms", 0.0)
+    br, bv = check_behaviour(serial, qmp, timeout) if serial_path else ({}, [])
+    br["timeout_ms_used"] = timeout
+    return {"accepted": not pv and not bv, "protocol": pr, "behaviour": br,
+            "violations": pv + bv, "bar0_base": hex(bar_base) if bar_base else None}
+
+
+def rules(spec_path):
+    """The rule texts of a spec: the comment block under [rules], keyed by rule id."""
+    out, cur = {}, None
+    in_rules = False
+    for line in open(spec_path):
+        if line.startswith("["):
+            in_rules = line.strip() == "[rules]"
+            continue
+        if not in_rules or not line.startswith("#"):
+            continue
+        m = re.match(r"#\s+([PB]\d+)\s+(.*)", line)
+        if m:
+            cur = m.group(1)
+            out[cur] = m.group(2).strip()
+        elif cur:
+            out[cur] += " " + line.lstrip("#").strip()
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["check"])
@@ -219,26 +263,8 @@ def main() -> int:
     ap.add_argument("--timeout-ms", type=float, default=0.0, help="programmed two-stage timeout")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
-    spec = tomllib.load(open(a.spec, "rb"))
-    events, bar_base = load_events(a.trace, spec["device"]["name"])
-
-    serial = open(a.serial, errors="replace").read() if a.serial else ""
-    marks = {}
-    if a.scenario == "adopt":
-        # Phase 1 arms the watchdog, kicks N times and exits without any further write.
-        # Every device write after its N-th kick therefore belongs to the restarted driver.
-        m = re.search(r"phase1_kicks=(\d+)", serial)
-        marks["phase1_kicks"] = int(m.group(1)) if m else 0
-    pr, pv = check_protocol(events, spec, a.scenario, marks)
-    qmp = []
-    if a.qmp:
-        with open(a.qmp) as fh:
-            qmp = [json.loads(l) for l in fh if l.strip()]
-    timeout = a.timeout_ms or pr.get("programmed_timeout_ms", 0.0)
-    br, bv = check_behaviour(serial, qmp, timeout) if a.serial else ({}, [])
-    br["timeout_ms_used"] = timeout
-    verdict = {"accepted": not pv and not bv, "protocol": pr, "behaviour": br,
-               "violations": pv + bv, "bar0_base": hex(bar_base) if bar_base else None}
+    verdict = judge(a.spec, a.trace, a.serial, a.qmp, a.scenario, a.timeout_ms)
+    pr = verdict["protocol"]
     if a.json:
         print(json.dumps(verdict, indent=1))
     else:
