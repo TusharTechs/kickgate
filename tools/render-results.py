@@ -55,6 +55,12 @@ def main() -> int:
         if lr is not None:
             out.append(f"Linux's in-tree driver on the same emulated device is {'accepted' if lr.get('accepted') else 'rejected'} "
                        "under the same spec, an independent check that the spec is not tailored to our driver.")
+        beh = sum(1 for m in o["mutants"] if any(r.startswith("B") for r in m["rules"]))
+        pro = sum(1 for m in o["mutants"] if any(r.startswith("P") for r in m["rules"]))
+        out.append(f"Behaviour checks alone catch {beh}/{len(o['mutants'])} of the broken drivers and protocol checks alone "
+                   f"{pro}/{len(o['mutants'])}; the combination is needed to catch all of them. Several bugs (for example "
+                   "setting the sticky lock bit, or erasing the previous-reset flag on every kick) behave correctly in a "
+                   "watchdog test and are visible only in the register protocol.")
         surv = [m for m in o["mutants"] if not m["rejected"]]
         if surv:
             out.append("Not caught: " + "; ".join(f"{m['id']} ({m['bug']})" for m in surv) + ".")

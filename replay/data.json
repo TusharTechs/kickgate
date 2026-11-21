@@ -2117,6 +2117,212 @@
    ]
   }
  ],
+ "oracle1": {
+  "note": "Oracle judgements from QEMU traces and events only; QEMU virtual time; not QNX performance measurements.",
+  "reference_accepted": 30,
+  "reference_runs": 30,
+  "mutants_rejected": 20,
+  "mutants": [
+   {
+    "id": "m01",
+    "bug": "unlock writes only the first byte",
+    "rejected": true,
+    "rules": [
+     "B2",
+     "P1"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m02",
+    "bug": "unlock bytes in the wrong order",
+    "rejected": true,
+    "rules": [
+     "B2",
+     "P1"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m03",
+    "bug": "kick written as 8-bit",
+    "rejected": true,
+    "rules": [
+     "B1",
+     "P7",
+     "P8"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m04",
+    "bug": "kick without unlock",
+    "rejected": true,
+    "rules": [
+     "B1",
+     "P1"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m05",
+    "bug": "enable before the timers are preloaded",
+    "rejected": true,
+    "rules": [
+     "P5"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m06",
+    "bug": "sets the lock bit (timer can never be stopped)",
+    "rejected": true,
+    "rules": [
+     "P4"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m07",
+    "bug": "kick written to the wrong register offset",
+    "rejected": true,
+    "rules": [
+     "B1",
+     "P7",
+     "P8"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m08",
+    "bug": "enable written through the PCI library (32-bit config write)",
+    "rejected": true,
+    "rules": [
+     "B2",
+     "P2",
+     "P8"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m09",
+    "bug": "config register written through the PCI library (32-bit config write)",
+    "rejected": true,
+    "rules": [
+     "P2"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m10",
+    "bug": "timer2 never preloaded",
+    "rejected": true,
+    "rules": [
+     "B2",
+     "P5"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m11",
+    "bug": "timer preloads written as 16-bit",
+    "rejected": true,
+    "rules": [
+     "B2",
+     "P2"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m12",
+    "bug": "every kick also clears the previous-reboot flag",
+    "rejected": true,
+    "rules": [
+     "P3"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m13",
+    "bug": "restart never sees a running timer (reprograms it)",
+    "rejected": true,
+    "rules": [
+     "P8"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m14",
+    "bug": "timeout not split across the two stages (expiry doubled)",
+    "rejected": true,
+    "rules": [
+     "B2"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m15",
+    "bug": "1 MHz clock scale selected",
+    "rejected": true,
+    "rules": [
+     "B1",
+     "P6",
+     "P8"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m16",
+    "bug": "reboot on expiry disabled",
+    "rejected": true,
+    "rules": [
+     "B2",
+     "P6"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m17",
+    "bug": "both preloads share one unlock",
+    "rejected": true,
+    "rules": [
+     "B2",
+     "P1"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m18",
+    "bug": "kick is a no-op after the first",
+    "rejected": true,
+    "rules": [
+     "B1",
+     "B2",
+     "P8"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m19",
+    "bug": "open stops a running timer",
+    "rejected": true,
+    "rules": [
+     "P8"
+    ],
+    "runs": 2
+   },
+   {
+    "id": "m20",
+    "bug": "timeout truncated to 16 bits before conversion",
+    "rejected": true,
+    "rules": [
+     "B2"
+    ],
+    "runs": 2
+   }
+  ],
+  "pass": true
+ },
  "oracle1_linux_reference": {
   "accepted": false,
   "protocol": {

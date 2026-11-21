@@ -1,0 +1,1566 @@
+{
+ "note": "Oracle judgements from QEMU traces and events only; QEMU virtual time; not QNX performance measurements.",
+ "reference_accepted": 30,
+ "reference_runs": 30,
+ "mutants_rejected": 20,
+ "mutants": [
+  {
+   "id": "m01",
+   "bug": "unlock writes only the first byte",
+   "rejected": true,
+   "rules": [
+    "B2",
+    "P1"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m02",
+   "bug": "unlock bytes in the wrong order",
+   "rejected": true,
+   "rules": [
+    "B2",
+    "P1"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m03",
+   "bug": "kick written as 8-bit",
+   "rejected": true,
+   "rules": [
+    "B1",
+    "P7",
+    "P8"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m04",
+   "bug": "kick without unlock",
+   "rejected": true,
+   "rules": [
+    "B1",
+    "P1"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m05",
+   "bug": "enable before the timers are preloaded",
+   "rejected": true,
+   "rules": [
+    "P5"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m06",
+   "bug": "sets the lock bit (timer can never be stopped)",
+   "rejected": true,
+   "rules": [
+    "P4"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m07",
+   "bug": "kick written to the wrong register offset",
+   "rejected": true,
+   "rules": [
+    "B1",
+    "P7",
+    "P8"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m08",
+   "bug": "enable written through the PCI library (32-bit config write)",
+   "rejected": true,
+   "rules": [
+    "B2",
+    "P2",
+    "P8"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m09",
+   "bug": "config register written through the PCI library (32-bit config write)",
+   "rejected": true,
+   "rules": [
+    "P2"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m10",
+   "bug": "timer2 never preloaded",
+   "rejected": true,
+   "rules": [
+    "B2",
+    "P5"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m11",
+   "bug": "timer preloads written as 16-bit",
+   "rejected": true,
+   "rules": [
+    "B2",
+    "P2"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m12",
+   "bug": "every kick also clears the previous-reboot flag",
+   "rejected": true,
+   "rules": [
+    "P3"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m13",
+   "bug": "restart never sees a running timer (reprograms it)",
+   "rejected": true,
+   "rules": [
+    "P8"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m14",
+   "bug": "timeout not split across the two stages (expiry doubled)",
+   "rejected": true,
+   "rules": [
+    "B2"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m15",
+   "bug": "1 MHz clock scale selected",
+   "rejected": true,
+   "rules": [
+    "B1",
+    "P6",
+    "P8"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m16",
+   "bug": "reboot on expiry disabled",
+   "rejected": true,
+   "rules": [
+    "B2",
+    "P6"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m17",
+   "bug": "both preloads share one unlock",
+   "rejected": true,
+   "rules": [
+    "B2",
+    "P1"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m18",
+   "bug": "kick is a no-op after the first",
+   "rejected": true,
+   "rules": [
+    "B1",
+    "B2",
+    "P8"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m19",
+   "bug": "open stops a running timer",
+   "rejected": true,
+   "rules": [
+    "P8"
+   ],
+   "runs": 2
+  },
+  {
+   "id": "m20",
+   "bug": "timeout truncated to 16 bits before conversion",
+   "rejected": true,
+   "rules": [
+    "B2"
+   ],
+   "runs": 2
+  }
+ ],
+ "runs": [
+  {
+   "variant": "m01",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P1"
+   ],
+   "violations": [
+    {
+     "rule": "P1",
+     "detail": "write 0x7f3 to 0x0 without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x7f3 to 0x4 without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "B2",
+     "detail": "expiry [2054972, 2055082] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m01",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P1"
+   ],
+   "violations": [
+    {
+     "rule": "P1",
+     "detail": "write 0x7f3 to 0x0 without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x7f3 to 0x4 without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "B2",
+     "detail": "expiry [2055495, 2055605] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m02",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P1"
+   ],
+   "violations": [
+    {
+     "rule": "P1",
+     "detail": "write 0x7f3 to 0x0 without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x7f3 to 0x4 without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "B2",
+     "detail": "expiry [2054985, 2055095] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m02",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P1"
+   ],
+   "violations": [
+    {
+     "rule": "P1",
+     "detail": "write 0x7f3 to 0x0 without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x7f3 to 0x4 without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "B2",
+     "detail": "expiry [2055502, 2055612] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m03",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P7",
+    "P8"
+   ],
+   "violations": [
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P8",
+     "detail": "phase 1 kicks not found in the trace (0 of 6)"
+    }
+   ]
+  },
+  {
+   "variant": "m03",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B1",
+    "P7"
+   ],
+   "violations": [
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0xd"
+    },
+    {
+     "rule": "B1",
+     "detail": "watchdog acted while kicking (after 7 of 12 kicks)"
+    }
+   ]
+  },
+  {
+   "variant": "m04",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P1"
+   ],
+   "violations": [
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    }
+   ]
+  },
+  {
+   "variant": "m04",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B1",
+    "P1"
+   ],
+   "violations": [
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "P1",
+     "detail": "write 0x100 to 0xc without the unlock sequence"
+    },
+    {
+     "rule": "B1",
+     "detail": "watchdog acted while kicking (after 7 of 12 kicks)"
+    }
+   ]
+  },
+  {
+   "variant": "m05",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P5"
+   ],
+   "violations": [
+    {
+     "rule": "P5",
+     "detail": "watchdog enabled before both timers were preloaded"
+    }
+   ]
+  },
+  {
+   "variant": "m05",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P5"
+   ],
+   "violations": [
+    {
+     "rule": "P5",
+     "detail": "watchdog enabled before both timers were preloaded"
+    }
+   ]
+  },
+  {
+   "variant": "m06",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P4"
+   ],
+   "violations": [
+    {
+     "rule": "P4",
+     "detail": "lock bit set: the timer can no longer be stopped"
+    }
+   ]
+  },
+  {
+   "variant": "m06",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P4"
+   ],
+   "violations": [
+    {
+     "rule": "P4",
+     "detail": "lock bit set: the timer can no longer be stopped"
+    }
+   ]
+  },
+  {
+   "variant": "m07",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P7",
+    "P8"
+   ],
+   "violations": [
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P8",
+     "detail": "phase 1 kicks not found in the trace (0 of 6)"
+    }
+   ]
+  },
+  {
+   "variant": "m07",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B1",
+    "P7"
+   ],
+   "violations": [
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "P7",
+     "detail": "write to undefined BAR0 offset 0x8"
+    },
+    {
+     "rule": "B1",
+     "detail": "watchdog acted while kicking (after 7 of 12 kicks)"
+    }
+   ]
+  },
+  {
+   "variant": "m08",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P2",
+    "P8"
+   ],
+   "violations": [
+    {
+     "rule": "P2",
+     "detail": "lock register written with width 4 (device latches only 1): write has no effect"
+    },
+    {
+     "rule": "P2",
+     "detail": "lock register written with width 4 (device latches only 1): write has no effect"
+    },
+    {
+     "rule": "P8",
+     "detail": "restarted driver reprogrammed the running watchdog"
+    },
+    {
+     "rule": "B2",
+     "detail": "0 watchdog events after kicks stopped (expected 1)"
+    }
+   ]
+  },
+  {
+   "variant": "m08",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P2"
+   ],
+   "violations": [
+    {
+     "rule": "P2",
+     "detail": "lock register written with width 4 (device latches only 1): write has no effect"
+    },
+    {
+     "rule": "B2",
+     "detail": "0 watchdog events after kicks stopped (expected 1)"
+    }
+   ]
+  },
+  {
+   "variant": "m09",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P2"
+   ],
+   "violations": [
+    {
+     "rule": "P2",
+     "detail": "config 0x60 written with width 4 (device latches only 2): write has no effect"
+    }
+   ]
+  },
+  {
+   "variant": "m09",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P2"
+   ],
+   "violations": [
+    {
+     "rule": "P2",
+     "detail": "config 0x60 written with width 4 (device latches only 2): write has no effect"
+    }
+   ]
+  },
+  {
+   "variant": "m10",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P5"
+   ],
+   "violations": [
+    {
+     "rule": "P5",
+     "detail": "watchdog enabled before both timers were preloaded"
+    },
+    {
+     "rule": "B2",
+     "detail": "expiry [1032742, 1032852] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m10",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P5"
+   ],
+   "violations": [
+    {
+     "rule": "P5",
+     "detail": "watchdog enabled before both timers were preloaded"
+    },
+    {
+     "rule": "B2",
+     "detail": "expiry [1032750, 1032860] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m11",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P2"
+   ],
+   "violations": [
+    {
+     "rule": "P2",
+     "detail": "write to 0x0 with width 2 (register is 4 bytes): ignored by the device"
+    },
+    {
+     "rule": "P2",
+     "detail": "write to 0x4 with width 2 (register is 4 bytes): ignored by the device"
+    },
+    {
+     "rule": "B2",
+     "detail": "expiry [2061541, 2061651] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m11",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P2"
+   ],
+   "violations": [
+    {
+     "rule": "P2",
+     "detail": "write to 0x0 with width 2 (register is 4 bytes): ignored by the device"
+    },
+    {
+     "rule": "P2",
+     "detail": "write to 0x4 with width 2 (register is 4 bytes): ignored by the device"
+    },
+    {
+     "rule": "B2",
+     "detail": "expiry [2061556, 2061666] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m12",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P3"
+   ],
+   "violations": [
+    {
+     "rule": "P3",
+     "detail": "previous-reboot flag cleared repeatedly within one enable period: erases the evidence of a watchdog reset"
+    }
+   ]
+  },
+  {
+   "variant": "m12",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P3"
+   ],
+   "violations": [
+    {
+     "rule": "P3",
+     "detail": "previous-reboot flag cleared repeatedly within one enable period: erases the evidence of a watchdog reset"
+    }
+   ]
+  },
+  {
+   "variant": "m13",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P8"
+   ],
+   "violations": [
+    {
+     "rule": "P8",
+     "detail": "restarted driver reprogrammed the running watchdog"
+    }
+   ]
+  },
+  {
+   "variant": "m13",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "m14",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2"
+   ],
+   "violations": [
+    {
+     "rule": "B2",
+     "detail": "expiry [7979, 8089] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m14",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2"
+   ],
+   "violations": [
+    {
+     "rule": "B2",
+     "detail": "expiry [7979, 8089] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m15",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B1",
+    "P6",
+    "P8"
+   ],
+   "violations": [
+    {
+     "rule": "P6",
+     "detail": "1 MHz clock scale selected"
+    },
+    {
+     "rule": "P8",
+     "detail": "phase 1 kicks not found in the trace (1 of 6)"
+    },
+    {
+     "rule": "B1",
+     "detail": "watchdog acted while kicking (after 0 of 6 kicks)"
+    }
+   ]
+  },
+  {
+   "variant": "m15",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B1",
+    "P6"
+   ],
+   "violations": [
+    {
+     "rule": "P6",
+     "detail": "1 MHz clock scale selected"
+    },
+    {
+     "rule": "B1",
+     "detail": "watchdog acted while kicking (after 0 of 12 kicks)"
+    }
+   ]
+  },
+  {
+   "variant": "m16",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P6"
+   ],
+   "violations": [
+    {
+     "rule": "P6",
+     "detail": "reboot on expiry disabled"
+    },
+    {
+     "rule": "B2",
+     "detail": "0 watchdog events after kicks stopped (expected 1)"
+    }
+   ]
+  },
+  {
+   "variant": "m16",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P6"
+   ],
+   "violations": [
+    {
+     "rule": "P6",
+     "detail": "reboot on expiry disabled"
+    },
+    {
+     "rule": "B2",
+     "detail": "0 watchdog events after kicks stopped (expected 1)"
+    }
+   ]
+  },
+  {
+   "variant": "m17",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P1"
+   ],
+   "violations": [
+    {
+     "rule": "P1",
+     "detail": "write 0x7f3 to 0x4 without the unlock sequence"
+    },
+    {
+     "rule": "B2",
+     "detail": "expiry [1032749, 1032859] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m17",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P1"
+   ],
+   "violations": [
+    {
+     "rule": "P1",
+     "detail": "write 0x7f3 to 0x4 without the unlock sequence"
+    },
+    {
+     "rule": "B2",
+     "detail": "expiry [1032735, 1032845] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m18",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2",
+    "P8"
+   ],
+   "violations": [
+    {
+     "rule": "P8",
+     "detail": "phase 1 kicks not found in the trace (2 of 6)"
+    },
+    {
+     "rule": "B2",
+     "detail": "expiry [404, 514] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m18",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B1"
+   ],
+   "violations": [
+    {
+     "rule": "B1",
+     "detail": "watchdog acted while kicking (after 7 of 12 kicks)"
+    }
+   ]
+  },
+  {
+   "variant": "m19",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "P8"
+   ],
+   "violations": [
+    {
+     "rule": "P8",
+     "detail": "restarted driver disabled the running watchdog"
+    }
+   ]
+  },
+  {
+   "variant": "m19",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "m20",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2"
+   ],
+   "violations": [
+    {
+     "rule": "B2",
+     "detail": "expiry [14443, 14553] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "m20",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": false,
+   "rules": [
+    "B2"
+   ],
+   "violations": [
+    {
+     "rule": "B2",
+     "detail": "expiry [14443, 14553] ms after the last kick, outside 4000-6000 ms"
+    }
+   ]
+  },
+  {
+   "variant": "reference",
+   "scenario": "adopt",
+   "n": 1,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "adopt",
+   "n": 10,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "adopt",
+   "n": 2,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "adopt",
+   "n": 3,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "adopt",
+   "n": 4,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "adopt",
+   "n": 5,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "adopt",
+   "n": 6,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "adopt",
+   "n": 7,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "adopt",
+   "n": 8,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "adopt",
+   "n": 9,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 1,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 10,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 11,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 12,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 13,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 14,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 15,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 16,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 17,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 18,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 19,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 2,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 20,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 3,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 4,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 5,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 6,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 7,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 8,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  },
+  {
+   "variant": "reference",
+   "scenario": "kickstop",
+   "n": 9,
+   "accepted": true,
+   "rules": [],
+   "violations": []
+  }
+ ],
+ "pass": true
+}
