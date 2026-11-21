@@ -64,3 +64,12 @@ Defects found and fixed while doing this:
 2. kickgated had a stateful slm dependency on qwdtd, so killing the driver also stopped the supervisor; now stateless.
 3. slm's default recovery budget (2 restarts per minute) means repeated driver deaths eventually leave nothing to kick the watchdog. The hardware then resets the machine, which is the intended last resort; kickgated now records `watchdog-driver-unavailable` as the cause before that can happen.
 4. Degraded mode restarted the whole group repeatedly; it now retries only the failing service with exponential backoff (cap 60 s).
+
+## 2026-11-21 — qdrv-oracle checked against an independent reference (before the oracle1 matrix)
+Linux's in-tree `i6300esb` driver (Alpine Linux virt 3.24.4 live ISO, SHA-256 verified, not committed) was run on the same QEMU device with busybox `watchdog -T 4 -t 1`, then killed without the magic close. The oracle judged it from QEMU's trace and events only.
+
+- Behaviour: one WATCHDOG event; programmed two-stage timeout derived from the trace (4027 ms); expiry observed 3980–4090 ms after the last kick — inside the rule window.
+- Protocol, first pass: **rejected** under two rules — and in both cases the spec, not Linux, was wrong:
+  1. P3 rejected the reload value 0x300. Kick (0x100) and clear-previous-reboot-flag (0x200) are independent bits; Linux sets both when it starts the timer. The rule now rejects undefined bits and clearing the flag more than once per enable period (which would erase the evidence of a watchdog reset on every kick — the actual hazard, mutant m12).
+  2. P5 assumed preload registers are forgotten on disable. They persist; Linux preloads at probe, disables, and enables later. The rule now requires both timers to have been preloaded before the first enable.
+- After the correction the Linux driver is **accepted**, as are the E1 probe traces. The frozen mutation suite was not changed. The correction was made before any mutant was judged (`results/oracle1-linux-reference.json`).

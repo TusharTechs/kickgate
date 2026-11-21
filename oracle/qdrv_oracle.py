@@ -94,6 +94,9 @@ def check_protocol(events, spec, scenario, marks):
     bar_writes = [e for e in dev_events if e[0] == "bar"]
     seq = []  # recent bar writes to the reload register for unlock tracking
     preloaded = {t1_off: False, t2_off: False}
+    last_preload = {t1_off: None, t2_off: None}
+    clears_this_enable = 0
+    reported_clears = False
     enabled = False
     enable_transitions = 0
     kicks = 0
@@ -116,10 +119,11 @@ def check_protocol(events, spec, scenario, marks):
                 now_en = bool(val & cfg["enable_bit"])
                 if now_en and not enabled:
                     enable_transitions += 1
+                    clears_this_enable = 0
+                    # preload registers keep their values across disable; they must have
+                    # been written at least once before the first enable
                     if not (preloaded[t1_off] and preloaded[t2_off]):
                         v("P5", "watchdog enabled before both timers were preloaded")
-                if not now_en:
-                    preloaded = {t1_off: False, t2_off: False}
                 enabled = now_en
             continue
         _, off, width, val = e
@@ -139,13 +143,23 @@ def check_protocol(events, spec, scenario, marks):
         if not unlocked:
             v("P1", f"write 0x{val:x} to 0x{off:x} without the unlock sequence")
         if off == reload_off:
-            if val not in b0["allowed_reload_values"]:
-                v("P3", f"reload register written with 0x{val:x}")
-            if val == b0["kick_value"]:
+            known = b0["kick_value"] | b0["clear_flag_value"]
+            if val & ~known:
+                v("P3", f"reload register written with 0x{val:x} (undefined bits)")
+            if val & b0["kick_value"]:
                 kicks += 1
+            if val & b0["clear_flag_value"]:
+                clears_this_enable += 1
+                if clears_this_enable > 1 and not reported_clears:
+                    v("P3", "previous-reboot flag cleared repeatedly within one enable period: erases the evidence of a watchdog reset")
+                    reported_clears = True
         else:
             preloaded[off] = True
+            if unlocked and width == defined[off]:
+                last_preload[off] = val & 0xFFFFF
     R["kicks_observed"] = kicks
+    if last_preload[t1_off] is not None and last_preload[t2_off] is not None:
+        R["programmed_timeout_ms"] = (last_preload[t1_off] + last_preload[t2_off]) * spec["device"]["stage_tick_ns"] / 1e6
     R["enable_transitions"] = enable_transitions
     R["bar_writes"] = len(bar_writes)
     R["device"] = None if bdf is None else "%02x:%02x.%x" % bdf
@@ -154,7 +168,7 @@ def check_protocol(events, spec, scenario, marks):
         # P8: after phase 1's last kick the restarted driver must neither disable nor re-preload
         n1, seen, p2 = marks.get("phase1_kicks", 0), 0, None
         for i, e in enumerate(dev_events):
-            if e[0] == "bar" and e[1] == reload_off and e[3] == b0["kick_value"]:
+            if e[0] == "bar" and e[1] == reload_off and (e[3] & b0["kick_value"]):
                 seen += 1
                 if seen == n1:
                     p2 = i + 1
@@ -220,7 +234,9 @@ def main() -> int:
     if a.qmp:
         with open(a.qmp) as fh:
             qmp = [json.loads(l) for l in fh if l.strip()]
-    br, bv = check_behaviour(serial, qmp, a.timeout_ms) if a.serial else ({}, [])
+    timeout = a.timeout_ms or pr.get("programmed_timeout_ms", 0.0)
+    br, bv = check_behaviour(serial, qmp, timeout) if a.serial else ({}, [])
+    br["timeout_ms_used"] = timeout
     verdict = {"accepted": not pv and not bv, "protocol": pr, "behaviour": br,
                "violations": pv + bv, "bar0_base": hex(bar_base) if bar_base else None}
     if a.json:

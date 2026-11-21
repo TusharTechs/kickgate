@@ -25,15 +25,18 @@ reload = { offset = 0x0c, width = 2 }
 unlock = [0x80, 0x86]           # written to reload, in this order, before any other write
 kick_value = 0x0100
 clear_flag_value = 0x0200
-allowed_reload_values = [0x80, 0x86, 0x0100, 0x0200]
+# reload bits: kick_value and clear_flag_value may be combined in one write (0x0300)
 
 [rules]
 # P1  every write to timer1, timer2 or reload (other than the unlock bytes) is immediately
 #     preceded by the two unlock writes, in order
 # P2  writes have the register's width (reload 16-bit, timers 32-bit, config 16/8-bit)
-# P3  no write to the reload register other than allowed_reload_values
+# P3  reload writes use only the kick and clear-flag bits, and the previous-reboot flag is
+#     cleared at most once per enable period (clearing it on every kick erases the evidence
+#     of a watchdog reset)
 # P4  the lock bit is never set (development profile: the timer must stay stoppable)
-# P5  both timers are preloaded after the last disable and before the enable transition
+# P5  both timers have been preloaded before the first enable (preloads persist across
+#     disable)
 # P6  the clock-scale and reboot-disable bits are clear in every config_reg write
 # P7  no BAR0 write outside the defined registers
 # P8  a driver restart that finds the timer enabled does not disable it or re-preload it
