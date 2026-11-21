@@ -184,7 +184,11 @@ static int why(void)
         if (cp != NULL) {
             char nm[64];
             jstr(cp, "name", nm, sizeof nm);
-            printf("  %s (pid %ld) is running at priority %ld after Kickgate lowered it.\n", nm, jnum(cp, "pid", 0), jnum(cp, "demoted_to", 0));
+            long cpid = jnum(cp, "pid", 0);
+            if (cpid > 0 && kill((pid_t)cpid, 0) == 0)
+                printf("  %s (pid %ld) is still running, at priority %ld since Kickgate lowered it.\n", nm, cpid, jnum(cp, "demoted_to", 0));
+            else
+                printf("  %s (pid %ld), which Kickgate lowered earlier, has since exited.\n", nm, cpid);
         }
     }
     if (n == 0) { printf("\nNo history yet (%s).\n", path); return 0; }
