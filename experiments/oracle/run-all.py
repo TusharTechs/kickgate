@@ -25,6 +25,8 @@ def main() -> int:
     for m in MUTANTS:
         for sc, n in cfg["runs"]["mutant"].items():
             jobs += [(m, sc, i) for i in range(1, n + 1)]
+    # resume: keep finished runs
+    jobs = [j for j in jobs if not os.path.exists(os.path.join(HERE, "run", "oracle1", f"oracle1-{j[0]}-{j[1]}-{j[2]}", "verdict.json"))]
     buckets = [[] for _ in range(par)]
     for i, j in enumerate(jobs):
         buckets[i % par].append(j)
