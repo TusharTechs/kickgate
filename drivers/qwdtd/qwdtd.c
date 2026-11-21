@@ -64,6 +64,29 @@ static void state_load(void)
     fclose(f);
 }
 
+/* One owner at a time: the client that armed the timer, or after a restart of this
+ * daemon (timer adopted) the first client that kicks it. Others may only read status.
+ * Closing does not stop the timer: a supervisor that dies must not disarm it. */
+static RESMGR_OCB_T *owner;
+static pid_t owner_pid;
+
+static int owns(resmgr_context_t *ctp, RESMGR_OCB_T *ocb, int claim)
+{
+    if (owner == ocb) return 1;
+    if (owner == NULL && claim) { owner = ocb; owner_pid = ctp->info.pid; return 1; }
+    return 0;
+}
+
+static int io_close_ocb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb)
+{
+    if (owner == ocb) {
+        logm("owner pid %d closed; timer %s", owner_pid, info.status.armed ? "keeps counting" : "is stopped");
+        owner = NULL;
+        owner_pid = 0;
+    }
+    return iofunc_close_ocb_default(ctp, reserved, ocb);
+}
+
 static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
 {
     int st = iofunc_devctl_default(ctp, msg, ocb);
@@ -88,6 +111,7 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
         if (msg->i.nbytes < sizeof t) { rc = EINVAL; break; }
         memcpy(&t, data, sizeof t);
         if (t < be->min_timeout_ms || t > be->max_timeout_ms) { rc = ERANGE; break; }
+        if (!owns(ctp, ocb, 1)) { rc = EBUSY; break; }
         if (be->arm(be_ctx, t) != 0) { rc = errno ? errno : EIO; break; }
         info.status.armed = 1;
         info.status.timeout_ms = t;
@@ -97,16 +121,19 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
         break;
     }
     case DCMD_QWDT_KICK:
+        if (!owns(ctp, ocb, info.status.armed != 0)) { rc = EPERM; break; }
         if (be->kick(be_ctx) != 0) { rc = EIO; break; }
         info.kicks++;
         break;
     case DCMD_QWDT_DISARM:
+        if (!owns(ctp, ocb, 0)) { rc = EPERM; break; }
         if (be->disarm(be_ctx) != 0) { rc = EIO; break; }
         info.status.armed = 0;
         state_save();
         logm("disarmed (pid %d)", ctp->info.pid);
         break;
     case DCMD_QWDT_CLEAR_PREV:
+        if (owner != NULL && owner != ocb) { rc = EPERM; break; }
         if (be->clear_prev_reset(be_ctx) != 0) { rc = EIO; break; }
         info.status.prev_reset = 0;
         break;
@@ -171,6 +198,7 @@ int main(int argc, char **argv)
     static iofunc_attr_t attr;
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &cfuncs, _RESMGR_IO_NFUNCS, &iofuncs);
     iofuncs.devctl = io_devctl;
+    iofuncs.close_ocb = io_close_ocb;
     iofunc_attr_init(&attr, S_IFCHR | 0600, NULL, NULL);
     resmgr_attr_t rattr;
     memset(&rattr, 0, sizeof rattr);

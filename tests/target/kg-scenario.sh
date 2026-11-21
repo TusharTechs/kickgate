@@ -9,7 +9,10 @@ uplink_pid() { slmctl "active -v" | awk '$1=="uplink"{print $NF}'; }
 observe_tail() {
   w0=$(kgctl work); sleep 6; w1=$(kgctl work)
   say "work0 $w0"; say "work1 $w1"
-  if [ -f /data/kickgate/cause.json ]; then say "cause $(cat /data/kickgate/cause.json)"; else say "cause none"; fi
+  # after a reset kickgated moves the previous boot's cause to last-cause.json
+  if [ -f /data/kickgate/cause.json ]; then say "cause $(cat /data/kickgate/cause.json)"
+  elif [ -f /data/kickgate/last-cause.json ]; then say "cause $(cat /data/kickgate/last-cause.json)"
+  else say "cause none"; fi
 }
 
 if [ "$1" = post ]; then
@@ -22,7 +25,7 @@ fi
 
 arm=$1; fault=$2; seed=$3
 say "start arm=$arm fault=$fault seed=$seed"
-rm -f /data/kickgate/cause.json /data/kickgate/fault-* /dev/shmem/kg-fault-* 2>/dev/null
+rm -f /data/kickgate/cause.json /data/kickgate/last-cause.json /data/kickgate/fault-* /dev/shmem/kg-fault-* 2>/dev/null
 case $arm in
   A)  slmctl "stop kickgated" >/dev/null; nohup hbkick -t 6000 -P 500 -p 10 >/dev/null 2>&1 & ;;
   B)  : ;;

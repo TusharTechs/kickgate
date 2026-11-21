@@ -68,7 +68,7 @@ static struct {
 static kg_state_t st;
 static struct { char name[KG_STR]; char comps[8][KG_STR]; int n; } groups[MAX_GROUPS];
 static int ngroups;
-static struct { RESMGR_OCB_T *ocb; int svc; } clients[MAX_CLIENTS];
+static struct { RESMGR_OCB_T *ocb; int svc; pid_t pid; } clients[MAX_CLIENTS];
 static int wdt_fd = -1;
 static uint32_t boot_no, consec_wd_resets;
 static int stable_written;
@@ -110,6 +110,21 @@ static void hist(const char *fmt, ...)
 
 /* --------------------------------------------------------------- config */
 
+/* service, component and group names: [A-Za-z0-9_-], 1..KG_STR-1 characters. They are
+ * written into slm commands, file names and JSON, so nothing else is accepted. */
+static int valid_name(const char *n)
+{
+    size_t i = 0;
+    for (; n[i] != '\0'; i++) {
+        char c = n[i];
+        if (i >= KG_STR - 1) return 0;
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return 0;
+    }
+    return i > 0;
+}
+
+static int configured;     /* services listed in the config: only those may register */
+
 static void trim(char *s)
 {
     char *e = s + strlen(s);
@@ -138,13 +153,17 @@ static void load_config(void)
                 else if (strncmp(kv, "component=", 10) == 0) snprintf(comp, sizeof comp, "%s", kv + 10);
                 else if (strncmp(kv, "group=", 6) == 0) snprintf(grp, sizeof grp, "%s", kv + 6);
             }
-            kg_add_service(&st, name, window, critical, comp, grp);
+            if (!valid_name(name) || (comp[0] && !valid_name(comp)) || (grp[0] && !valid_name(grp))) {
+                logm("config: ignoring service line with an invalid name (allowed: A-Z a-z 0-9 _ -)");
+                continue;
+            }
+            if (kg_add_service(&st, name, window, critical, comp, grp) >= 0) configured++;
         } else if (strcmp(tok, "group") == 0 && ngroups < MAX_GROUPS) {
             char *g = strtok_r(NULL, " \t", &save);
-            if (g == NULL) continue;
+            if (g == NULL || !valid_name(g)) continue;
             snprintf(groups[ngroups].name, KG_STR, "%s", g);
             for (char *c; (c = strtok_r(NULL, " \t", &save)) != NULL && groups[ngroups].n < 8;)
-                snprintf(groups[ngroups].comps[groups[ngroups].n++], KG_STR, "%s", c);
+                if (valid_name(c)) snprintf(groups[ngroups].comps[groups[ngroups].n++], KG_STR, "%s", c);
             ngroups++;
         }
     }
@@ -153,15 +172,32 @@ static void load_config(void)
 
 /* ---------------------------------------------------------------- actions */
 
+/* Arm a timeout on the next blocking kernel call (one message to another server), so a
+ * server that never replies cannot hold the supervisor past the watchdog timeout. */
+static void bound_next_call(uint32_t ms)
+{
+    uint64_t ns = (uint64_t)ms * 1000000u;
+    TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY, NULL, &ns, NULL);
+}
+
+static int slm_fd = -1;
+
 static int slm_cmd(const char *verb, const char *comp)
 {
-    int fd = open("/dev/slm", O_WRONLY);
-    if (fd < 0) { logm("slm unavailable (%s): cannot %s %s", strerror(errno), verb, comp); return -1; }
+    if (!valid_name(comp)) { logm("refusing slm command for invalid component name"); return -1; }
     char cmd[96];
     int n = snprintf(cmd, sizeof cmd, "%s %s\n", verb, comp);
-    ssize_t w = write(fd, cmd, (size_t)n);
-    close(fd);
-    return w == n ? 0 : -1;
+    for (int attempt = 0; attempt < 2; attempt++) {
+        if (slm_fd < 0) slm_fd = open("/dev/slm", O_WRONLY);
+        if (slm_fd < 0) { logm("slm unavailable (%s): cannot %s %s", strerror(errno), verb, comp); return -1; }
+        bound_next_call(1000);
+        ssize_t w = write(slm_fd, cmd, (size_t)n);
+        if (w == n) return 0;
+        logm("slm %s %s: %s", verb, comp, w < 0 ? strerror(errno) : "short write");
+        close(slm_fd);
+        slm_fd = -1;
+    }
+    return -1;
 }
 
 static void restart_group(const kg_svc_t *s)
@@ -299,6 +335,7 @@ static void kick(void)
 {
     static uint64_t failing_since;
     static int cause_written;
+    if (wdt_fd >= 0) bound_next_call(opt.period_ms);
     if (wdt_fd >= 0 && qwdt_kick(wdt_fd) == 0) { kicks++; failing_since = 0; return; }
     /* qwdtd restarted (it adopts the running timer): reconnect and kick */
     if (wdt_open_and_arm(1) == 0 && qwdt_kick(wdt_fd) == 0) {
@@ -373,6 +410,19 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
         if (msg->i.nbytes < sizeof r) return EINVAL;
         memcpy(&r, data, sizeof r);
         r.name[KG_NAME_MAX - 1] = '\0';
+        if (!valid_name(r.name)) return EINVAL;
+        int known = kg_find(&st, r.name);
+        if (configured && known < 0) {
+            static pid_t last_refused;      /* one record per refused process, not per retry */
+            if (last_refused == ctp->info.pid) return EPERM;
+            last_refused = ctp->info.pid;
+            hist("\"event\":\"register-refused\",\"service\":\"%s\",\"pid\":%d,\"reason\":\"not in config\"",
+                 r.name, ctp->info.pid);
+            return EPERM;
+        }
+        if (known >= 0 && st.svc[known].connected && st.svc[known].pid != ctp->info.pid)
+            hist("\"event\":\"register-replaces\",\"service\":\"%s\",\"old_pid\":%d,\"pid\":%d",
+                 r.name, st.svc[known].pid, ctp->info.pid);
         int svc = kg_on_register(&st, r.name, r.window_ms, (r.flags & KG_CRITICAL) != 0, ctp->info.pid, t);
         if (svc < 0) return ENOSPC;
         int slot = -1;
@@ -380,6 +430,7 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
         if (slot < 0) return ENOSPC;
         clients[slot].ocb = ocb;
         clients[slot].svc = svc;
+        clients[slot].pid = ctp->info.pid;
         hist("\"event\":\"register\",\"service\":\"%s\",\"pid\":%d", r.name, ctp->info.pid);
         break;
     }
@@ -411,7 +462,8 @@ static int io_close_ocb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb
         if (clients[i].ocb != ocb) continue;
         int svc = clients[i].svc;
         clients[i].ocb = NULL;
-        if (svc >= 0 && svc < st.nsvc) {
+        /* a replaced instance closing late must not disconnect its successor */
+        if (svc >= 0 && svc < st.nsvc && st.svc[svc].pid == clients[i].pid) {
             hist("\"event\":\"disconnect\",\"service\":\"%s\",\"pid\":%d", st.svc[svc].name, st.svc[svc].pid);
             kg_on_disconnect(&st, svc, now_ms());
         }
@@ -508,14 +560,31 @@ static void boot_accounting(void)
     memset(&in, 0, sizeof in);
     if (wdt_fd >= 0 && qwdt_info(wdt_fd, &in) == 0) prev_wd = in.status.prev_reset != 0;
 
-    char cause[640] = "null";
+    /* The cause belongs to the boot that wrote it. Report it only if that boot is the one
+     * that just ended, then move it aside so a later reset can never be blamed on it. */
+    char cause[1024] = "null";
+    char raw[1024];
+    int have = kg_read_file(path_cause, raw, sizeof raw) > 0;
+    unsigned cause_boot = 0;
+    if (have) {
+        trim(raw);
+        char *b = strstr(raw, "\"boot\":");
+        if (b) cause_boot = (unsigned)strtoul(b + 7, NULL, 10);
+    }
     if (prev_wd) {
         consec++;
-        if (kg_read_file(path_cause, cause, sizeof cause) <= 0) snprintf(cause, sizeof cause, "\"unrecorded\"");
-        trim(cause);
+        if (have && cause_boot == boot_no - 1) snprintf(cause, sizeof cause, "%s", raw);
+        else if (have) snprintf(cause, sizeof cause, "{\"cause\":\"unrecorded\",\"stale_record_from_boot\":%u}", cause_boot);
+        else snprintf(cause, sizeof cause, "\"unrecorded\"");
         qwdt_clear_prev(wdt_fd);
     } else {
         consec = 0;
+    }
+    if (have) {
+        char last[220];
+        snprintf(last, sizeof last, "%s/last-cause.json", opt.dir);
+        if (kg_durable_write(last, raw, strlen(raw)) == 0) unlink(path_cause);   /* if we stop in between, the
+                                                                                   boot check above still applies */
     }
     consec_wd_resets = consec;
     if (opt.boot_loop_limit > 0 && consec >= opt.boot_loop_limit) st.policy.degraded = 1;
@@ -555,8 +624,9 @@ int main(int argc, char **argv)
         }
     }
     struct sched_param sp = { .sched_priority = opt.prio };
-    pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
-    mlockall(MCL_CURRENT | MCL_FUTURE);
+    int e = pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
+    if (e != EOK) { logm("cannot run at priority %d: %s", opt.prio, strerror(e)); return 1; }
+    if (mlockall(MCL_CURRENT | MCL_FUTURE) != 0) logm("mlockall: %s (continuing; page faults may delay kicks)", strerror(errno));
 
     kg_policy_t pol = { .mode = opt.mode, .grace_ms = opt.grace_ms, .svc_restarts_max = opt.svc_restarts,
                          .starve_min = opt.starve_min };
@@ -565,7 +635,12 @@ int main(int argc, char **argv)
     boot_accounting();
     if (wdt_open_and_arm(1) != 0) logm("cannot arm %s: %s", opt.wdt_path, strerror(errno));
 
-    dispatch_t *dpp = dispatch_create_channel(-1, DISPATCH_FLAG_NOLOCK);
+    /* Fixed priority: handling a client's message must not drop this thread to the
+     * client's priority, or a low-priority service could delay the next kick. */
+    int chid = ChannelCreate(_NTO_CHF_FIXED_PRIORITY | _NTO_CHF_UNBLOCK | _NTO_CHF_DISCONNECT);
+    if (chid == -1) { logm("ChannelCreate: %s", strerror(errno)); return 1; }
+    dispatch_t *dpp = dispatch_create_channel(chid, DISPATCH_FLAG_NOLOCK);
+    if (dpp == NULL) { logm("dispatch_create_channel: %s", strerror(errno)); return 1; }
     static resmgr_connect_funcs_t cf;
     static resmgr_io_funcs_t io;
     static iofunc_attr_t attr;
@@ -589,7 +664,10 @@ int main(int argc, char **argv)
     struct sigevent ev;
     SIGEV_PULSE_INIT(&ev, coid, (short)opt.prio, (short)code, 0);
     timer_t tid;
-    timer_create(CLOCK_MONOTONIC, &ev, &tid);
+    if (code == -1 || coid == -1 || timer_create(CLOCK_MONOTONIC, &ev, &tid) == -1) {
+        logm("periodic timer: %s", strerror(errno));
+        return 1;
+    }
     struct itimerspec its = {
         .it_value = { .tv_sec = opt.period_ms / 1000, .tv_nsec = (long)(opt.period_ms % 1000) * 1000000L },
         .it_interval = { .tv_sec = opt.period_ms / 1000, .tv_nsec = (long)(opt.period_ms % 1000) * 1000000L },

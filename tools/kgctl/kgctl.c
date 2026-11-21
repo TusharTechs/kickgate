@@ -3,7 +3,7 @@
  *
  *   kgctl status                         current supervision state (JSON)
  *   kgctl history [n]                    last n events from the durable history
- *   kgctl cause                          the persisted reset cause
+ *   kgctl cause                          the reset cause (this boot's, else the previous boot's)
  *   kgctl inject <service> livelock|wedge|crash
  *   kgctl crashloop <service> <n>        crash the service at its next n starts
  *   kgctl fault <service> livelock|wedge sticky|persistent
@@ -92,6 +92,8 @@ int main(int argc, char **argv)
     if (strcmp(cmd, "cause") == 0) {
         char path[200];
         snprintf(path, sizeof path, "%s/cause.json", dir);
+        if (access(path, R_OK) == 0) return cat(path);           /* decided this boot */
+        snprintf(path, sizeof path, "%s/last-cause.json", dir);  /* why the previous boot ended */
         return cat(path);
     }
     if (strcmp(cmd, "inject") == 0 && argc >= 4) {

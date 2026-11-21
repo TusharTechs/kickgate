@@ -23,3 +23,5 @@ An 8-token run corresponds to a register constant or a short declaration.
 
 ## Why the configuration registers are written with port cycles
 QEMU's model latches 0x60 only on a 16-bit write and 0x68 only on an 8-bit write, and stores accesses of any other width as ordinary configuration bytes without arming the timer. The driver therefore issues exact-width configuration cycles itself. This was found during bring-up (`docs/lab-log.md`, E1) and is checked by the oracle (rule P2, mutants m08/m09).
+
+**Limitation (multi-core).** A configuration cycle through 0xCF8/0xCFC is two port accesses. The backend disables interrupts around each pair, which keeps the pair together only on the CPU it runs on. The images in this repository boot with one CPU (`-smp 1`). On a multi-core target, every user of the 0xCF8/0xCFC pair would have to share one lock, or the backend would need a different configuration access path.
