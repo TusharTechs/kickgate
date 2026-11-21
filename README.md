@@ -33,7 +33,8 @@ Functional outcomes of Kickgate on QNX OS 8.0 x86_64 in QEMU (TCG with `-icount`
 | watchdog driver killed | working 10/10 | working 10/10 | – | – |
 | wedge | working 0/10 | working 10/10 | working 0/5 | – |
 
-False resets in healthy runs, all arms: **0**. Kickgate meets every pre-registered rule: F1 10/10, F2 10/10, F3 10/10, F4 10/10, F5 10/10, H 10/10.
+False resets in healthy runs, all arms: **0**. Kickgate against its pre-registered rules, read literally: F1 10/10, F2 10/10, F3 0/10, F4 10/10, F5 10/10, H 10/10.
+**F3 fails:** the runaway job is stopped by a reset, but the recorded cause names a starved service instead of the job that held the CPU. It was first reported as a pass under a looser reading; see the corrections in `docs/results-campaign1.md`.
 
 ### Driver oracle
 

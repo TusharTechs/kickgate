@@ -76,7 +76,7 @@
   },
   {
    "id": "m08",
-   "bug": "enable written through the PCI library (32-bit config write)",
+   "bug": "enable issued as a 32-bit configuration write",
    "rejected": true,
    "rules": [
     "B2",
@@ -87,7 +87,7 @@
   },
   {
    "id": "m09",
-   "bug": "config register written through the PCI library (32-bit config write)",
+   "bug": "config register issued as a 32-bit configuration write",
    "rejected": true,
    "rules": [
     "P2"

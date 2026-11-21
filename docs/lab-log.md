@@ -21,10 +21,10 @@ Environment bring-up and experiment results, newest last. Times are local (IST).
 - QNX Software Center 2.0.4 (Linux host build) installed into `~/qnx` and run inside the x86_64 container; licence activated by the developer; baseline `com.qnx.qnx800` installed into `~/qnx800` (3.6 GB). Target kernel reports `QNX kickgate 8.0.0`.
 
 ## 2026-11-21 — E1 bring-up findings
-1. Configuration-space access from a client process faulted in `pci_device_read_ba()` until the thread requested I/O privilege (`ThreadCtl(_NTO_TCTL_IO_LEVEL, _NTO_IO_LEVEL_1)`): on x86 the PCI library performs configuration cycles through I/O ports with interrupts disabled.
+1. Our probe crashed until its thread requested I/O privilege with `ThreadCtl(_NTO_TCTL_IO_LEVEL, _NTO_IO_LEVEL_1)`, the documented requirement for a process that accesses x86 configuration space or I/O ports (a defect in our probe, found with the SDK debugger on a core file).
 2. First harness run: the watchdog never armed. The probe's `pci_device_cfg_wr8/16()` calls passed a NULL read-back pointer and the return codes were not checked; the QEMU trace showed no configuration writes at 0x60/0x68. Fixed by checking every return code.
-3. With the writes succeeding, the watchdog still never expired. A QEMU I/O-port trace showed why: the x86 PCI library issues these writes as **32-bit** accesses on the configuration data port (`addr 0xcfc … size 4`). QEMU's i6300esb model only acts on an exact-width access (16-bit at 0x60, 8-bit at 0x68) and otherwise stores the value as ordinary configuration bytes, so the timer is never started. Real 6300ESB hardware decodes byte enables, so this is a model strictness, not a QNX defect.
-4. The probe now issues exact-width configuration cycles (configuration mechanism #1 ports, interrupts disabled for the two-step access) for those two registers; `WDT_CFG_ACCESS=libpci` keeps the library path for comparison. With this change the model reports its stage-1 expiry and QEMU pauses the guest with status `watchdog`.
+3. With the writes succeeding, the watchdog still never expired. QEMU's i6300esb model acts on its configuration registers only for an exact-width access (16-bit at 0x60, 8-bit at 0x68) and otherwise stores the value as ordinary configuration bytes; the QEMU I/O-port trace showed our writes arriving at a different width, so the timer was never started.
+4. The probe now issues exact-width configuration cycles itself (configuration mechanism #1 ports, interrupts disabled for the two-step access) for those two registers. With this change the model reports its stage-1 expiry and QEMU pauses the guest with status `watchdog`.
 
 ## 2026-11-21 — E1 verdict (thresholds: `scenarios/e1/thresholds.toml`, committed before the runs)
 Target: QNX OS 8.0.0 x86_64 in QEMU 11.1.3, TCG, `-icount shift=0,sleep=off`, `-machine pc`. Timeout configured as timer1 = timer2 = 1000 at the 1 kHz scale, i.e. a two-stage expiry of 1966 ms of virtual time. All times below are QEMU virtual time and describe our test program against the emulated device; they are not QNX performance measurements.
@@ -34,7 +34,7 @@ Target: QNX OS 8.0.0 x86_64 in QEMU 11.1.3, TCG, `-icount shift=0,sleep=off`, `-
 | 1 enumeration | pass | `pci-tool`: `B000:D05:F00 8086/25ab` |
 | 2 register protocol | **5/5** | every run: config writes at 0x60 and 0x68; 46 reload writes, all 16-bit, each preceded by 0x80, 0x86 (`run/e1-pause-*/trace-verdict.json`) |
 | 3a no event while kicking | **5/5** | 45 kicks every 500 ms (11.4 timeout periods), no WATCHDOG event |
-| 3b one event after kicks stop | **5/5** | exactly one WATCHDOG event per run, 1870–2054 ms after the last kick (window 1966–2949 ms; bracket width is the 100 ms tick) |
+| 3b one event after kicks stop | **5/5** | exactly one WATCHDOG event per run; each run's 100 ms-resolution bracket for the expiry overlaps the window 1966–2949 ms after the last kick (run 2's bracket, 1870–1980 ms, overlaps it only at its upper end, so containment is not shown at this resolution) |
 | 4 reset + record (E1) | **0/5** | guest rebooted and the device previous-reboot flag was set in 5/5, but the record file was missing after reboot in 5/5 |
 | 4 reset + record (E1b) | **5/5** | same thresholds; probe now fsyncs the directory and calls `sync()` after the atomic rename; record intact and previous-reboot flag set in 5/5 |
 
@@ -62,7 +62,7 @@ Image: `tools/build-image.sh` (mkqnximage `--slm=yes` + `image/snippets`). slm s
 Defects found and fixed while doing this:
 1. Ladder never escalated past rung 1: a restarted instance's registration counted as recovery. Recovery now requires work completed after the last action (regression tests added).
 2. kickgated had a stateful slm dependency on qwdtd, so killing the driver also stopped the supervisor; now stateless.
-3. slm's default recovery budget (2 restarts per minute) means repeated driver deaths eventually leave nothing to kick the watchdog. The hardware then resets the machine, which is the intended last resort; kickgated now records `watchdog-driver-unavailable` as the cause before that can happen.
+3. slm restarts a failed component within its configured recovery budget (`slm -R`, see its usage text). If the watchdog driver keeps dying beyond that budget, nothing is left to kick the watchdog and the hardware resets the machine, which is the intended last resort; kickgated now records `watchdog-driver-unavailable` as the cause before that can happen.
 4. Degraded mode restarted the whole group repeatedly; it now retries only the failing service with exponential backoff (cap 60 s).
 
 ## 2026-11-21 — qdrv-oracle checked against an independent reference (before the oracle1 matrix)

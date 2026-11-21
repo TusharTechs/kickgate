@@ -22,4 +22,4 @@ The Linux driver (`drivers/watchdog/i6300esb.c`) was **not** used while writing 
 An 8-token run corresponds to a register constant or a short declaration.
 
 ## Why the configuration registers are written with port cycles
-QEMU's model latches 0x60 only on a 16-bit write and 0x68 only on an 8-bit write. The QNX x86 PCI library performs device-specific configuration writes and reads as 32-bit data-port accesses, which the model stores as ordinary configuration bytes without arming the timer. This was found during bring-up (`docs/lab-log.md`, E1) and is checked by the oracle (rule P2, mutants m08/m09).
+QEMU's model latches 0x60 only on a 16-bit write and 0x68 only on an 8-bit write, and stores accesses of any other width as ordinary configuration bytes without arming the timer. The driver therefore issues exact-width configuration cycles itself. This was found during bring-up (`docs/lab-log.md`, E1) and is checked by the oracle (rule P2, mutants m08/m09).

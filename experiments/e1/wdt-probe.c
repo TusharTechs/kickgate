@@ -150,8 +150,8 @@ static void print_state(void)
  * Configuration writes to the watchdog's device registers.
  *
  * The QEMU model only acts on an exact-width access (16-bit at 0x60, 8-bit at 0x68).
- * The x86 PCI library performs these writes as 32-bit accesses on the configuration
- * data port, which the model stores as plain config bytes without arming the timer.
+ * Writes of any other width are stored by the model as ordinary configuration bytes
+ * without arming the timer.
  * Mode "port" (default) issues an exact-width configuration cycle through the x86
  * configuration mechanism #1 ports with interrupts disabled for the two-step access.
  * Mode "libpci" uses pci_device_cfg_wr8/16 (WDT_CFG_ACCESS=libpci) for comparison.

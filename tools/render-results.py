@@ -44,9 +44,16 @@ def main() -> int:
                     txt += f"; reset {r['hw_reset']}/{r['runs']}, cause {r['cause_recorded']}/{r['runs']}"
                 cells.append(txt)
             out.append(f"| {FAULT[f]} | " + " | ".join(cells) + " |")
+        v = c["arm_B_verdict"]
+        lit_fail = [f for f, x in sorted(v.items()) if not x.get("pass_literal", x["pass"])]
         out += ["", f"False resets in healthy runs, all arms: **{c['false_resets_in_healthy_runs']}**. "
-                "Kickgate meets every pre-registered rule: " +
-                ", ".join(f"{f} {v['pass_runs']}/{v['runs']}" for f, v in sorted(c["arm_B_verdict"].items())) + ".", ""]
+                "Kickgate against its pre-registered rules, read literally: " +
+                ", ".join(f"{f} {x.get('pass_runs_literal', x['pass_runs'])}/{x['runs']}" for f, x in sorted(v.items())) + "."]
+        if lit_fail:
+            out.append(f"**{', '.join(lit_fail)} fails:** the runaway job is stopped by a reset, but the recorded cause names a "
+                       "starved service instead of the job that held the CPU. It was first reported as a pass under a looser "
+                       f"reading; see the corrections in `docs/results-{c['campaign']}.md`.")
+        out.append("")
     if o:
         out += ["### Driver oracle", "",
                 f"The clean-room i6300esb driver is accepted in **{o['reference_accepted']}/{o['reference_runs']}** runs; "

@@ -39,16 +39,26 @@ def outcome(rd):
             cause_ok = '"service":"' in cause
         elif fault == "F4":
             cause_ok = "watchdog-driver" in cause
+    # literal reading of the pre-registered rule: the cause names where the fault came from
+    # (F2/F5: the faulted service 'uplink'; F3: the runaway job; F4: the watchdog driver)
+    origin_ok = False
+    if cause:
+        if fault in ("F2", "F5"):
+            origin_ok = '"service":"uplink"' in cause
+        elif fault == "F3":
+            origin_ok = '"culprit"' in cause
+        elif fault == "F4":
+            origin_ok = "watchdog-driver" in cause
     return {
         "arm": run["arm"], "fault": fault, "seed": run["seed"], "end": run["end"],
         "hw_resets": max(0, boots - 1), "station_working": working, "stalled_services": stalled,
-        "cause_recorded": cause_ok, "cause": json.loads(cause) if cause and cause.startswith("{") else cause,
+        "cause_recorded": cause_ok, "cause_names_origin": origin_ok, "cause": json.loads(cause) if cause and cause.startswith("{") else cause,
     }
 
 
-def judge(fault, r):
+def judge(fault, r, literal=False):
     if fault == "F3":
-        return bool(r["station_working"]) and r["hw_resets"] == 1 and r["cause_recorded"]
+        return bool(r["station_working"]) and r["hw_resets"] == 1 and (r["cause_names_origin"] if literal else r["cause_recorded"])
     return bool(r["station_working"]) and r["hw_resets"] == 0
 
 
@@ -67,14 +77,18 @@ def main() -> int:
             "station_working": sum(1 for r in rs if r["station_working"]),
             "hw_reset": sum(1 for r in rs if r["hw_resets"] > 0),
             "cause_recorded": sum(1 for r in rs if r["cause_recorded"]),
+            "cause_names_origin": sum(1 for r in rs if r["cause_names_origin"]),
             "meets_B_rule": sum(1 for r in rs if judge(fault, r)),
+            "meets_B_rule_literal": sum(1 for r in rs if judge(fault, r, literal=True)),
             "incomplete": sum(1 for r in rs if r["station_working"] is None),
         })
     verdict = {}
     for row in table:
         if row["arm"] == "B":
             verdict[row["fault"]] = {"pass_runs": row["meets_B_rule"], "runs": row["runs"],
-                                     "pass": row["runs"] > 0 and row["meets_B_rule"] >= 9 * row["runs"] / 10}
+                                     "pass": row["runs"] > 0 and row["meets_B_rule"] >= 9 * row["runs"] / 10,
+                                     "pass_runs_literal": row["meets_B_rule_literal"],
+                                     "pass_literal": row["runs"] > 0 and row["meets_B_rule_literal"] >= 9 * row["runs"] / 10}
     false_resets = sum(r["hw_resets"] for r in runs if r["fault"] == "H")
     out = {
         "campaign": camp,
@@ -91,14 +105,18 @@ def main() -> int:
              f"`scenarios/{camp}/thresholds.toml` (committed before the runs). Outcomes are functional behaviour of "
              "Kickgate on QNX 8.0 x86_64 in QEMU (TCG, `-icount`), measured independently of kickgated; they are not "
              "QNX performance measurements.", "",
-             "| Arm | Fault | Runs | Station working at end | Hardware reset | Cause recorded |",
-             "|---|---|---|---|---|---|"]
+             "| Arm | Fault | Runs | Station working at end | Hardware reset | Cause recorded | Cause names the fault's origin |",
+             "|---|---|---|---|---|---|---|"]
     for row in table:
         lines.append(f"| {row['arm']} | {row['fault']} | {row['runs']} | {row['station_working']}/{row['runs']} | "
-                     f"{row['hw_reset']}/{row['runs']} | {row['cause_recorded']}/{row['runs']} |")
+                     f"{row['hw_reset']}/{row['runs']} | {row['cause_recorded']}/{row['runs']} | {row['cause_names_origin']}/{row['runs']} |")
     lines += ["", f"False resets across all healthy (H) runs: **{false_resets}**", "", "Arm B against the pre-registered rules:", ""]
     for f, v in sorted(verdict.items()):
-        lines.append(f"- {f}: {v['pass_runs']}/{v['runs']} — {'pass' if v['pass'] else 'FAIL'}")
+        lines.append(f"- {f}: {v['pass_runs']}/{v['runs']} as first scored — {'pass' if v['pass'] else 'FAIL'}; "
+                     f"literal reading {v['pass_runs_literal']}/{v['runs']} — {'pass' if v['pass_literal'] else 'FAIL'}")
+    notes = os.path.join(HERE, "scenarios", camp, "disclosures.md")
+    if os.path.exists(notes):
+        lines += ["", open(notes).read().strip()]
     lines += ["", "Arms:", ""] + [f"- **{k}**: {v}" for k, v in names.items()]
     lines += ["", "Faults:", ""] + [f"- **{k}**: {v}" for k, v in cfg["faults"].items()]
     open(os.path.join(HERE, "docs", f"results-{camp}.md"), "w").write("\n".join(lines) + "\n")

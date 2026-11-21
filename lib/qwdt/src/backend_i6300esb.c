@@ -66,9 +66,9 @@ static void unlock(struct esb *e) { w16(e, REG_RELOAD, UNLOCK_1); w16(e, REG_REL
 
 /*
  * Exact-width configuration write. The device latches 0x60 only on a 16-bit write and
- * 0x68 only on an 8-bit write; the x86 PCI library issues 32-bit data-port accesses,
- * so these two registers are written with configuration mechanism #1 directly, with
- * interrupts disabled across the index/data pair.
+ * 0x68 only on an 8-bit write; accesses of other widths are stored as plain configuration
+ * bytes. These two registers are therefore written with configuration mechanism #1
+ * directly, with interrupts disabled across the index/data pair.
  */
 static void cfg_write(struct esb *e, unsigned off, uint32_t v, unsigned width)
 {
