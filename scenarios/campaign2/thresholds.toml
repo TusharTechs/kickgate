@@ -1,0 +1,61 @@
+# Campaign 2 — culprit-aware starvation handling, against a matched baseline and an ablation.
+# Pre-registered before any campaign-2 run, together with the scoring code
+# (experiments/campaign/summarize.py, function judge2). Do not edit after results exist.
+# Outcomes are functional behaviour of OUR software on QNX 8.0 in QEMU (TCG,
+# -icount shift=0,sleep=off, -machine pc, -action watchdog=reset). They are not QNX
+# performance measurements and are not compared with any other operating system.
+version = 2
+
+[station]
+services = ["sampler", "uplink", "writer"]   # station-svc, SCHED_FIFO 12/11/10, all critical
+windows_ms = { sampler = 2000, uplink = 3000, writer = 3000 }
+watchdog_timeout_ms = 6000
+kickgated = "priority 40, period 500 ms, grace 3000 ms, 2 service restarts before group, culprit scan when >= 2 services stall together"
+
+[arms]
+A40 = "matched baseline: hbkick, a conventional kicker, at priority 40 (same as kickgated); kickgated stopped"
+B   = "Kickgate: kickgated in progress mode at priority 40, culprit scan on (default)"
+B0  = "ablation of the culprit scan: kickgated as B with -s 0 (the campaign-1 ladder)"
+
+[faults]
+# injected once, at settle + ((seed * 7919) mod 20000) ms of guest time
+H   = "none (healthy control)"
+F2  = "transient livelock of uplink alone (SIGUSR1): one service stalls"
+F3  = "runaway job: a SCHED_FIFO priority-20 CPU hog for 30 s (above the services, below kickgated)"
+F3p = "persistent runaway job: the same hog for 600 s (longer than the observation)"
+F6  = "two services wedge at once with no hog (SIGUSR2 to uplink and writer)"
+
+[matrix]
+A40 = ["H", "F3", "F3p"]
+B   = ["H", "F2", "F3", "F3p", "F6"]
+B0  = ["H", "F3", "F3p"]
+seeds = { A40 = 5, B = 10, B0 = 5 }
+
+[observation]
+settle_s = 15
+observe_s = 120
+# After a hardware reset the guest scenario re-applies the run's arm before observing.
+# The guest observer (tests/target/kg-scenario.sh) runs at priority 30: above the hog (20),
+# below kickgated and the A40 kicker (40).
+# per-run outcomes, measured independently of kickgated unless stated:
+#   working_during: every service's work counter advanced between inject+8 s and
+#                   inject+14 s (observer: kgctl work; skipped if a reset intervenes)
+#   working_end:    every service's work counter advanced during the final 6 s
+#   hw_resets:      guest boots seen on the serial console minus 1
+#   demoted_culprit: kickgated's history has a simultaneous-stall event with
+#                   action "demoted" naming "kgctl" (the hog's executable)
+#   scans:          simultaneous-stall events in kickgated's history (any action)
+
+[pass]   # applies to arm B; A40 and B0 are reported, not judged
+H   = "working_end, hw_resets == 0 and scans == 0 in >= 9/10"
+F2  = "working_end, hw_resets == 0 and scans == 0 in >= 9/10"
+F3  = "working_during, working_end, hw_resets == 0 and demoted_culprit in >= 9/10"
+F3p = "working_during, working_end, hw_resets == 0 and demoted_culprit in >= 9/10"
+F6  = "working_end and hw_resets == 0 in >= 9/10"
+false_resets_total_healthy = "0 across all H runs of all arms"
+
+[expected_contrasts]   # stated before running; reported whether or not they hold
+A40_F3  = "the kicker runs above the hog and keeps kicking: no reset, station not working during the hog, working after it ends"
+A40_F3p = "no reset and the station never works again: a silent failure"
+B0_F3   = "no scan: services restarted, then a hardware reset; cause lists all stalled services with culprit null"
+B0_F3p  = "as B0_F3; the hog does not survive the reset, so the station works afterwards"

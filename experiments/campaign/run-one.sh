@@ -18,7 +18,10 @@ wait_ssh() { for i in $(seq 1 150); do ssh_t true >/dev/null 2>&1 && return 0; s
 wait_ssh || { echo "$id: no ssh" > "$rd/error.txt"; }
 sleep 3
 ssh_t --put "$here/tests/target/kg-scenario.sh" /data/kg-scenario.sh >/dev/null
-ssh_t "chmod +x /data/kg-scenario.sh; nohup /data/kg-scenario.sh $arm $fault $seed >/dev/null 2>&1 &" >/dev/null 2>&1
+# campaign1 ran the observer at the shell's priority; later campaigns run it at 30, above
+# the hog (20) and below the supervisors (40), so it can sample work during the fault
+launch=""; [[ $camp != campaign1 ]] && launch="on -p 30"
+ssh_t "chmod +x /data/kg-scenario.sh; nohup $launch /data/kg-scenario.sh $arm $fault $seed $camp >/dev/null 2>&1 &" >/dev/null 2>&1
 
 result=timeout
 for i in $(seq 1 900); do
@@ -31,7 +34,7 @@ if [[ $result == reset ]]; then
   for attempt in 1 2 3; do
     wait_ssh || break
     sleep 3
-    ssh_t "nohup /data/kg-scenario.sh post >/dev/null 2>&1 &" >/dev/null 2>&1
+    ssh_t "nohup $launch /data/kg-scenario.sh post $arm $camp >/dev/null 2>&1 &" >/dev/null 2>&1
     for i in $(seq 1 300); do
       grep -q "kg-scenario: done" "$rd/serial.log" 2>/dev/null && break 2
       sleep 1
