@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kickgate replay</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d1d1b; --muted:#6b6a66; --line:#e3e0d8; --card:#ffffff;
+          --ok:#1f7a4d; --bad:#b3261e; --warn:#9a6700; --accent:#2f5fb3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151513; --fg:#ecebe7; --muted:#a3a19b; --line:#2c2b28; --card:#1d1c1a;
+          --ok:#5cc28f; --bad:#ff8a80; --warn:#e0b44c; --accent:#8fb0ee; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 32px 0 8px; }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; font-variant-numeric: tabular-nums; }
+  th { font-weight: 600; font-size: 13px; color: var(--muted); }
+  .ok { color: var(--ok); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; }
+  .wrap { overflow-x: auto; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+  .tabs button { border: 1px solid var(--line); background: var(--card); color: var(--fg); padding: 4px 10px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; }
+  .tabs button.on { border-color: var(--accent); color: var(--accent); }
+  .ev { display: grid; grid-template-columns: 70px 110px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .ev .k { font-weight: 600; }
+  .k.restart-service, .k.restart-group { color: var(--warn); } .k.stop-kicking, .k.reset { color: var(--bad); }
+  .k.recovered, .k.stable { color: var(--ok); } .k.boot { color: var(--accent); }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kickgate replay</h1>
+  <p class="muted">Recorded runs of Kickgate on QNX OS 8.0 x86_64 in QEMU. Everything on this page comes from <code>replay/data.json</code>; no QNX licence, network access or keys are needed. <span id="note"></span></p>
+
+  <h2>Campaign results</h2>
+  <div class="wrap"><table id="table"></table></div>
+  <p class="small muted" id="false"></p>
+
+  <h2>One run, step by step</h2>
+  <div class="tabs" id="tabs"></div>
+  <div id="detail"></div>
+
+  <h2>Driver oracle</h2>
+  <div id="oracle" class="small"></div>
+</main>
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ARMS = {A:'conventional kicker', B:'Kickgate', C1:'Kickgate, heartbeat only', C2:'Kickgate below service priority'};
+const FAULTS = {H:'healthy', F1:'crash', F2:'livelock', F3:'runaway job', F4:'driver killed', F5:'wedge'};
+fetch('data.json').then(r => r.json()).then(d => {
+  document.getElementById('note').textContent = d.note || '';
+  const t = document.getElementById('table');
+  t.innerHTML = '<tr><th>Arm</th><th>Fault</th><th>Runs</th><th>Station working at end</th><th>Hardware reset</th><th>Cause recorded</th></tr>' +
+    d.table.map(r => `<tr><td>${esc(r.arm)} <span class="muted small">${esc(ARMS[r.arm]||'')}</span></td><td>${esc(r.fault)} <span class="muted small">${esc(FAULTS[r.fault]||'')}</span></td><td>${r.runs}</td>
+      <td class="${r.station_working===r.runs?'ok':(r.station_working===0?'bad':'warn')}">${r.station_working}/${r.runs}</td>
+      <td>${r.hw_reset}/${r.runs}</td><td>${r.cause_recorded}/${r.runs}</td></tr>`).join('');
+  document.getElementById('false').textContent = `False resets across all healthy runs: ${d.false_resets_in_healthy_runs}`;
+  const tabs = document.getElementById('tabs');
+  d.scenarios.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.textContent = `${s.arm} · ${s.fault}`;
+    b.onclick = () => show(i);
+    tabs.appendChild(b);
+  });
+  function show(i) {
+    [...tabs.children].forEach((b, j) => b.classList.toggle('on', i === j));
+    const s = d.scenarios[i], o = s.outcome || {};
+    const rows = [];
+    s.markers.forEach(m => rows.push({boot:m.boot, kind:m.kind==='boot'?'boot':'scenario', text:m.text||'guest boot complete'}));
+    s.history.forEach(h => { if (h.event !== 'register' && h.event !== 'disconnect')
+      rows.push({boot:h.boot, kind:h.event, text:Object.entries(h).filter(([k])=>!['boot','event','uptime_ms'].includes(k)).map(([k,v])=>`${k}=${typeof v==='object'?JSON.stringify(v):v}`).join('  '), t:h.uptime_ms}); });
+    document.getElementById('detail').innerHTML =
+      `<p><b>${esc(ARMS[s.arm])}</b>, fault <b>${esc(FAULTS[s.fault])}</b>, seed ${s.seed}: station working at end
+       <span class="${o.station_working?'ok':'bad'}">${o.station_working?'yes':'no'}</span>, hardware resets ${o.hw_resets??'?'},
+       cause recorded <span class="${o.cause_recorded?'ok':'muted'}">${o.cause_recorded?'yes':'no'}</span>.</p>` +
+      rows.map(r => `<div class="ev"><span class="muted">boot ${r.boot}${r.t!=null?' · '+(r.t/1000).toFixed(1)+'s':''}</span><span class="k ${esc(r.kind)}">${esc(r.kind)}</span><code>${esc(r.text)}</code></div>`).join('');
+  }
+  if (d.scenarios.length) show(Math.max(0, d.scenarios.findIndex(s => s.arm === 'B' && s.fault === 'F3')));
+  const o = d.oracle1, lr = d.oracle1_linux_reference;
+  let h = '';
+  if (o) h += `<p>Reference driver accepted <b>${o.reference_accepted}/${o.reference_runs}</b>; broken drivers rejected <b>${o.mutants_rejected}/${o.mutants.length}</b>.</p>
+     <div class="wrap"><table><tr><th>Mutant</th><th>Bug</th><th>Rejected</th><th>Rules</th></tr>${o.mutants.map(m=>`<tr><td>${m.id}</td><td>${esc(m.bug)}</td><td class="${m.rejected?'ok':'bad'}">${m.rejected?'yes':'no'}</td><td>${esc(m.rules.join(', '))}</td></tr>`).join('')}</table></div>`;
+  if (lr) h += `<p>Independent reference: Linux's in-tree driver on the same QEMU device — ${lr.accepted?'<span class="ok">accepted</span>':'<span class="bad">rejected</span>'}.</p>`;
+  document.getElementById('oracle').innerHTML = h || '<p class="muted">Oracle results not yet available.</p>';
+});
+</script>
+</body>
+</html>

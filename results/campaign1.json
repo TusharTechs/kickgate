@@ -1,22 +1,22 @@
 {
  "campaign": "campaign1",
  "note": "Functional outcomes of Kickgate on QNX 8.0 x86_64 in QEMU (TCG, icount); not QNX performance measurements.",
- "runs": 15,
+ "runs": 70,
  "table": [
   {
    "arm": "A",
    "fault": "F1",
-   "runs": 2,
-   "station_working": 2,
+   "runs": 5,
+   "station_working": 5,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 2,
+   "meets_B_rule": 5,
    "incomplete": 0
   },
   {
    "arm": "A",
    "fault": "F2",
-   "runs": 1,
+   "runs": 4,
    "station_working": 0,
    "hw_reset": 0,
    "cause_recorded": 0,
@@ -26,9 +26,9 @@
   {
    "arm": "A",
    "fault": "F3",
-   "runs": 1,
-   "station_working": 1,
-   "hw_reset": 1,
+   "runs": 4,
+   "station_working": 4,
+   "hw_reset": 4,
    "cause_recorded": 0,
    "meets_B_rule": 0,
    "incomplete": 0
@@ -36,77 +36,97 @@
   {
    "arm": "A",
    "fault": "F4",
-   "runs": 1,
-   "station_working": 1,
+   "runs": 4,
+   "station_working": 4,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 1,
+   "meets_B_rule": 4,
+   "incomplete": 0
+  },
+  {
+   "arm": "A",
+   "fault": "F5",
+   "runs": 4,
+   "station_working": 0,
+   "hw_reset": 0,
+   "cause_recorded": 0,
+   "meets_B_rule": 0,
    "incomplete": 0
   },
   {
    "arm": "A",
    "fault": "H",
-   "runs": 1,
-   "station_working": 1,
+   "runs": 4,
+   "station_working": 4,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 1,
+   "meets_B_rule": 4,
    "incomplete": 0
   },
   {
    "arm": "B",
    "fault": "F1",
-   "runs": 1,
-   "station_working": 1,
+   "runs": 4,
+   "station_working": 4,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 1,
+   "meets_B_rule": 4,
    "incomplete": 0
   },
   {
    "arm": "B",
    "fault": "F2",
-   "runs": 1,
-   "station_working": 1,
+   "runs": 5,
+   "station_working": 5,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 1,
+   "meets_B_rule": 5,
    "incomplete": 0
   },
   {
    "arm": "B",
    "fault": "F3",
-   "runs": 1,
-   "station_working": 1,
-   "hw_reset": 1,
-   "cause_recorded": 1,
-   "meets_B_rule": 1,
+   "runs": 4,
+   "station_working": 4,
+   "hw_reset": 4,
+   "cause_recorded": 4,
+   "meets_B_rule": 4,
    "incomplete": 0
   },
   {
    "arm": "B",
    "fault": "F4",
-   "runs": 1,
-   "station_working": 1,
+   "runs": 4,
+   "station_working": 4,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 1,
+   "meets_B_rule": 4,
    "incomplete": 0
   },
   {
    "arm": "B",
    "fault": "F5",
-   "runs": 1,
-   "station_working": 1,
+   "runs": 4,
+   "station_working": 4,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 1,
+   "meets_B_rule": 4,
+   "incomplete": 0
+  },
+  {
+   "arm": "B",
+   "fault": "H",
+   "runs": 4,
+   "station_working": 4,
+   "hw_reset": 0,
+   "cause_recorded": 0,
+   "meets_B_rule": 4,
    "incomplete": 0
   },
   {
    "arm": "C1",
    "fault": "F2",
-   "runs": 1,
+   "runs": 4,
    "station_working": 0,
    "hw_reset": 0,
    "cause_recorded": 0,
@@ -116,7 +136,7 @@
   {
    "arm": "C1",
    "fault": "F5",
-   "runs": 1,
+   "runs": 4,
    "station_working": 0,
    "hw_reset": 0,
    "cause_recorded": 0,
@@ -126,48 +146,63 @@
   {
    "arm": "C1",
    "fault": "H",
-   "runs": 1,
-   "station_working": 1,
+   "runs": 4,
+   "station_working": 4,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 1,
+   "meets_B_rule": 4,
    "incomplete": 0
   },
   {
    "arm": "C2",
    "fault": "F3",
-   "runs": 1,
-   "station_working": 1,
-   "hw_reset": 1,
+   "runs": 4,
+   "station_working": 4,
+   "hw_reset": 4,
    "cause_recorded": 0,
    "meets_B_rule": 0,
+   "incomplete": 0
+  },
+  {
+   "arm": "C2",
+   "fault": "H",
+   "runs": 4,
+   "station_working": 4,
+   "hw_reset": 0,
+   "cause_recorded": 0,
+   "meets_B_rule": 4,
    "incomplete": 0
   }
  ],
  "arm_B_verdict": {
   "F1": {
-   "pass_runs": 1,
-   "runs": 1,
+   "pass_runs": 4,
+   "runs": 4,
    "pass": true
   },
   "F2": {
-   "pass_runs": 1,
-   "runs": 1,
+   "pass_runs": 5,
+   "runs": 5,
    "pass": true
   },
   "F3": {
-   "pass_runs": 1,
-   "runs": 1,
+   "pass_runs": 4,
+   "runs": 4,
    "pass": true
   },
   "F4": {
-   "pass_runs": 1,
-   "runs": 1,
+   "pass_runs": 4,
+   "runs": 4,
    "pass": true
   },
   "F5": {
-   "pass_runs": 1,
-   "runs": 1,
+   "pass_runs": 4,
+   "runs": 4,
+   "pass": true
+  },
+  "H": {
+   "pass_runs": 4,
+   "runs": 4,
    "pass": true
   }
  },
@@ -197,8 +232,80 @@
   },
   {
    "arm": "A",
+   "fault": "F1",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F1",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F1",
+   "seed": 5,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
    "fault": "F2",
    "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F2",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F2",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F2",
+   "seed": 4,
    "end": "done",
    "hw_resets": 0,
    "station_working": false,
@@ -221,6 +328,39 @@
   },
   {
    "arm": "A",
+   "fault": "F3",
+   "seed": 2,
+   "end": "reset",
+   "hw_resets": 1,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F3",
+   "seed": 3,
+   "end": "reset",
+   "hw_resets": 1,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F3",
+   "seed": 4,
+   "end": "reset",
+   "hw_resets": 1,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
    "fault": "F4",
    "seed": 1,
    "end": "done",
@@ -232,8 +372,126 @@
   },
   {
    "arm": "A",
+   "fault": "F4",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F4",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F4",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F5",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F5",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F5",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "F5",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
    "fault": "H",
    "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "H",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "H",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "A",
+   "fault": "H",
+   "seed": 4,
    "end": "done",
    "hw_resets": 0,
    "station_working": true,
@@ -254,8 +512,85 @@
   },
   {
    "arm": "B",
+   "fault": "F1",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "F1",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "F1",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
    "fault": "F2",
    "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "F2",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "F2",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "F2",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "F2",
+   "seed": 5,
    "end": "done",
    "hw_resets": 0,
    "station_working": true,
@@ -291,6 +626,84 @@
   },
   {
    "arm": "B",
+   "fault": "F3",
+   "seed": 2,
+   "end": "reset",
+   "hw_resets": 1,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": true,
+   "cause": {
+    "cause": "service-stalled",
+    "service": "writer",
+    "component": "writer",
+    "group": "station",
+    "mode": "progress",
+    "stalled_ms": 12099,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 920,
+    "connected": true,
+    "boot": 1,
+    "uptime_ms": 244719,
+    "decision": "stopped kicking the hardware watchdog"
+   }
+  },
+  {
+   "arm": "B",
+   "fault": "F3",
+   "seed": 3,
+   "end": "reset",
+   "hw_resets": 1,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": true,
+   "cause": {
+    "cause": "service-stalled",
+    "service": "writer",
+    "component": "writer",
+    "group": "station",
+    "mode": "progress",
+    "stalled_ms": 12110,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 900,
+    "connected": true,
+    "boot": 1,
+    "uptime_ms": 239802,
+    "decision": "stopped kicking the hardware watchdog"
+   }
+  },
+  {
+   "arm": "B",
+   "fault": "F3",
+   "seed": 4,
+   "end": "reset",
+   "hw_resets": 1,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": true,
+   "cause": {
+    "cause": "service-stalled",
+    "service": "writer",
+    "component": "writer",
+    "group": "station",
+    "mode": "progress",
+    "stalled_ms": 12125,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 888,
+    "connected": true,
+    "boot": 1,
+    "uptime_ms": 236518,
+    "decision": "stopped kicking the hardware watchdog"
+   }
+  },
+  {
+   "arm": "B",
    "fault": "F4",
    "seed": 1,
    "end": "done",
@@ -302,8 +715,118 @@
   },
   {
    "arm": "B",
+   "fault": "F4",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "F4",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "F4",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
    "fault": "F5",
    "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "F5",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "F5",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "F5",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "H",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "H",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "H",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "B",
+   "fault": "H",
+   "seed": 4,
    "end": "done",
    "hw_resets": 0,
    "station_working": true,
@@ -326,8 +849,86 @@
   },
   {
    "arm": "C1",
+   "fault": "F2",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C1",
+   "fault": "F2",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C1",
+   "fault": "F2",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C1",
    "fault": "F5",
    "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C1",
+   "fault": "F5",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C1",
+   "fault": "F5",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": false,
+   "stalled_services": [
+    "uplink"
+   ],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C1",
+   "fault": "F5",
+   "seed": 4,
    "end": "done",
    "hw_resets": 0,
    "station_working": false,
@@ -349,11 +950,121 @@
    "cause": null
   },
   {
+   "arm": "C1",
+   "fault": "H",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C1",
+   "fault": "H",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C1",
+   "fault": "H",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
    "arm": "C2",
    "fault": "F3",
    "seed": 1,
    "end": "reset",
    "hw_resets": 1,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C2",
+   "fault": "F3",
+   "seed": 2,
+   "end": "reset",
+   "hw_resets": 1,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C2",
+   "fault": "F3",
+   "seed": 3,
+   "end": "reset",
+   "hw_resets": 1,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C2",
+   "fault": "F3",
+   "seed": 4,
+   "end": "reset",
+   "hw_resets": 1,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C2",
+   "fault": "H",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C2",
+   "fault": "H",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C2",
+   "fault": "H",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "station_working": true,
+   "stalled_services": [],
+   "cause_recorded": false,
+   "cause": null
+  },
+  {
+   "arm": "C2",
+   "fault": "H",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
    "station_working": true,
    "stalled_services": [],
    "cause_recorded": false,
