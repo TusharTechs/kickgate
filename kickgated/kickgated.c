@@ -5,6 +5,8 @@
  * timer pulse, delivered at a priority above every supervised service, evaluates the
  * escalation ladder (ladder.c):
  *
+ *   rung 0  several services stalled at once: find the thread taking the CPU from them
+ *           (two /proc samples) and lower its priority; no restart if that is enough
  *   rung 1  restart the stalled service          (write "restart <comp>" to /dev/slm)
  *   rung 2  restart the service's group
  *   rung 3  write the reset cause durably, then stop kicking: the hardware watchdog
@@ -17,7 +19,7 @@
  *
  *   kickgated [-c config] [-m progress|heartbeat] [-p prio] [-P period_ms] [-t hw_timeout_ms]
  *             [-g grace_ms] [-R svc_restarts] [-L boot_loop_limit] [-S stable_ms]
- *             [-d record_dir] [-w /dev/watchdog0] [-v]
+ *             [-d record_dir] [-w /dev/watchdog0] [-s starve_min] [-D demote_prio] [-v]
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -44,6 +46,7 @@
 #include "qwdt/qwdt.h"
 #include "ladder.h"
 #include "record.h"
+#include "culprit.h"
 
 #define MAX_GROUPS   8
 #define MAX_CLIENTS  32
@@ -52,12 +55,14 @@
 static struct {
     const char *config, *wdt_path, *dir;
     kg_mode_t mode;
-    int prio, verbose;
+    int prio, verbose, demote_prio;
+    uint32_t starve_min, scan_ms;
     uint32_t period_ms, hw_timeout_ms, grace_ms, svc_restarts, boot_loop_limit, stable_ms;
 } opt = {
     .config = "/system/etc/kickgate.conf", .wdt_path = "/dev/watchdog0", .dir = "/data/kickgate",
     .mode = KG_MODE_PROGRESS, .prio = 40, .period_ms = 500, .hw_timeout_ms = 6000,
     .grace_ms = 3000, .svc_restarts = 2, .boot_loop_limit = 3, .stable_ms = 60000,
+    .starve_min = 2, .demote_prio = 1, .scan_ms = 200,
 };
 
 static kg_state_t st;
@@ -69,6 +74,7 @@ static uint32_t boot_no, consec_wd_resets;
 static int stable_written;
 static uint64_t kicks, kick_failures;
 static char path_cause[200], path_boot[200], path_hist[200];
+static kg_culprit_t culprit;          /* last culprit found this boot (pid 0: none) */
 
 /* ------------------------------------------------------------------ utils */
 
@@ -168,23 +174,82 @@ static void restart_group(const kg_svc_t *s)
     slm_cmd("restart", s->component);   /* no group defined: the component is its own group */
 }
 
+/* JSON array of the names of the services in mask */
+static void names_json(uint32_t mask, char *out, size_t cap)
+{
+    size_t o = 0;
+    o += (size_t)snprintf(out + o, cap - o, "[");
+    for (int i = 0; i < st.nsvc && o < cap; i++)
+        if (mask >> i & 1u) o += (size_t)snprintf(out + o, cap - o, "%s\"%s\"", o > 1 ? "," : "", st.svc[i].name);
+    if (o < cap) snprintf(out + o, cap - o, "]");
+}
+
+static void culprit_json(char *out, size_t cap)
+{
+    if (culprit.pid == 0) { snprintf(out, cap, "null"); return; }
+    snprintf(out, cap, "{\"pid\":%d,\"tid\":%d,\"name\":\"%s\",\"priority\":%d,\"ran_ms\":%" PRIu64
+             ",\"window_ms\":%" PRIu64 ",\"demoted_to\":%d}", (int)culprit.pid, culprit.tid, culprit.name,
+             culprit.priority, culprit.ran_ns / 1000000u, culprit.window_ns / 1000000u, culprit.demoted_to);
+}
+
 static void write_cause(const kg_svc_t *s, const kg_action_t *a)
 {
-    char buf[768];
+    char buf[1024], stalled[256], cul[256];
+    names_json(a->stalled_mask, stalled, sizeof stalled);
+    culprit_json(cul, sizeof cul);
     int n = snprintf(buf, sizeof buf,
         "{\"cause\":\"service-stalled\",\"service\":\"%s\",\"component\":\"%s\",\"group\":\"%s\","
+        "\"stalled\":%s,\"culprit\":%s,"
         "\"mode\":\"%s\",\"stalled_ms\":%" PRIu64 ",\"window_ms\":%u,\"service_restarts\":%u,"
         "\"group_restarted\":true,\"last_work\":%" PRIu64 ",\"connected\":%s,\"boot\":%u,"
         "\"uptime_ms\":%" PRIu64 ",\"decision\":\"stopped kicking the hardware watchdog\"}\n",
-        s->name, s->component, s->group, opt.mode == KG_MODE_HEARTBEAT ? "heartbeat" : "progress",
+        s->name, s->component, s->group, stalled, cul, opt.mode == KG_MODE_HEARTBEAT ? "heartbeat" : "progress",
         a->stalled_ms, s->window_ms, s->svc_restarts, s->work, s->connected ? "true" : "false",
         boot_no, now_ms());
+    if (n < 0 || (size_t)n >= sizeof buf) { logm("cause record too long"); return; }
     if (kg_durable_write(path_cause, buf, (size_t)n) != 0) logm("cause record write failed: %s", strerror(errno));
+}
+
+/* several services stalled together: look for the thread that is taking the CPU */
+static void starvation(const kg_action_t *a)
+{
+    pid_t pids[KG_MAX_SVCS];
+    int np = 0;
+    for (int i = 0; i < st.nsvc; i++) if ((a->stalled_mask >> i & 1u) && st.svc[i].pid > 0) pids[np++] = st.svc[i].pid;
+    int floor = kg_min_priority(pids, np);
+    if (floor <= 0) floor = 1;
+    kg_culprit_t c;
+    int r = kg_find_culprit(floor, NULL, 0, opt.scan_ms, &c);
+    char stalled[256];
+    names_json(a->stalled_mask, stalled, sizeof stalled);
+    if (r == 1 && c.priority > opt.demote_prio && kg_demote(&c, opt.demote_prio) == 0) {
+        culprit = c;
+        char cul[256];
+        culprit_json(cul, sizeof cul);
+        hist("\"event\":\"simultaneous-stall\",\"stalled\":%s,\"culprit\":%s,\"action\":\"demoted\"", stalled, cul);
+        logm("services %s stalled together: %s (pid %d tid %d, priority %d) ran %" PRIu64 " of %" PRIu64
+             " ms; lowered to priority %d", stalled, c.name, (int)c.pid, c.tid, c.priority,
+             c.ran_ns / 1000000u, c.window_ns / 1000000u, opt.demote_prio);
+        kg_on_starvation_result(&st, 1, now_ms());
+        return;
+    }
+    if (r == 1) {
+        culprit = c;
+        char cul[256];
+        culprit_json(cul, sizeof cul);
+        hist("\"event\":\"simultaneous-stall\",\"stalled\":%s,\"culprit\":%s,\"action\":\"demote-failed\",\"error\":\"%s\"",
+             stalled, cul, strerror(errno));
+    } else {
+        hist("\"event\":\"simultaneous-stall\",\"stalled\":%s,\"culprit\":null,\"action\":\"none\",\"scan\":\"%s\"",
+             stalled, r < 0 ? "proc-unavailable" : "no-thread-above-services");
+    }
+    kg_on_starvation_result(&st, 0, now_ms());
 }
 
 static void perform(const kg_action_t *a)
 {
-    const kg_svc_t *s = &st.svc[a->svc];
+    const kg_svc_t *s = a->svc >= 0 ? &st.svc[a->svc] : NULL;
+    char stalled[256];
     switch (a->kind) {
     case KG_ACT_RESTART_SVC:
         hist("\"event\":\"restart-service\",\"service\":\"%s\",\"stalled_ms\":%" PRIu64 ",\"attempt\":%u",
@@ -198,12 +263,21 @@ static void perform(const kg_action_t *a)
         break;
     case KG_ACT_STOP_KICKING:
         write_cause(s, a);
-        hist("\"event\":\"stop-kicking\",\"service\":\"%s\",\"stalled_ms\":%" PRIu64, s->name, a->stalled_ms);
-        logm("service %s stalled %" PRIu64 " ms after service and group restarts: stopping watchdog kicks",
-             s->name, a->stalled_ms);
+        names_json(a->stalled_mask, stalled, sizeof stalled);
+        hist("\"event\":\"stop-kicking\",\"service\":\"%s\",\"stalled\":%s,\"stalled_ms\":%" PRIu64,
+             s->name, stalled, a->stalled_ms);
+        logm("services %s still stalled after service and group restarts: stopping watchdog kicks", stalled);
         break;
     case KG_ACT_RECOVERED:
         hist("\"event\":\"recovered\",\"service\":\"%s\",\"at_rung\":\"%s\"", s->name, kg_rung_name(a->rung));
+        break;
+    case KG_ACT_STARVATION:
+        starvation(a);
+        break;
+    case KG_ACT_STARVATION_CLEARED:
+        names_json(a->stalled_mask, stalled, sizeof stalled);
+        hist("\"event\":\"simultaneous-stall-cleared\",\"services\":%s,\"after_ms\":%" PRIu64 ",\"hardware_reset\":false",
+             stalled, a->stalled_ms);
         break;
     }
 }
@@ -261,8 +335,8 @@ static int on_tick(message_context_t *ctp, int code, unsigned flags, void *handl
     kg_action_t acts[KG_MAX_SVCS * 2];
     int n = 0;
     int do_kick = kg_evaluate(&st, t, acts, (int)(sizeof acts / sizeof acts[0]), &n);
+    if (do_kick) kick();                 /* before any action: a culprit scan takes scan_ms */
     for (int i = 0; i < n && i < (int)(sizeof acts / sizeof acts[0]); i++) perform(&acts[i]);
-    if (do_kick) kick();
 
     if (!stable_written && consec_wd_resets > 0 && t >= opt.stable_ms && do_kick) {
         /* ran healthy long enough after a watchdog reset: the boot loop is broken */
@@ -362,7 +436,9 @@ static int render_status(char *buf, size_t cap)
                       i ? "," : "", s->name, s->pid, s->connected ? "true" : "false", s->critical ? "true" : "false",
                       s->window_ms, t > last ? t - last : 0, s->work, kg_rung_name(s->rung), s->incidents);
     }
-    if (n > 0 && (size_t)n < cap) n += snprintf(buf + n, cap - (size_t)n, "]}\n");
+    char cul[256];
+    culprit_json(cul, sizeof cul);
+    if (n > 0 && (size_t)n < cap) n += snprintf(buf + n, cap - (size_t)n, "],\"culprit\":%s}\n", cul);
     return n;
 }
 
@@ -455,7 +531,7 @@ static void boot_accounting(void)
 int main(int argc, char **argv)
 {
     int c;
-    while ((c = getopt(argc, argv, "c:m:p:P:t:g:R:L:S:d:w:v")) != -1) {
+    while ((c = getopt(argc, argv, "c:m:p:P:t:g:R:L:S:d:w:s:D:v")) != -1) {
         switch (c) {
         case 'c': opt.config = optarg; break;
         case 'm': opt.mode = strcmp(optarg, "heartbeat") == 0 ? KG_MODE_HEARTBEAT : KG_MODE_PROGRESS; break;
@@ -468,10 +544,13 @@ int main(int argc, char **argv)
         case 'S': opt.stable_ms = (uint32_t)strtoul(optarg, NULL, 0); break;
         case 'd': opt.dir = optarg; break;
         case 'w': opt.wdt_path = optarg; break;
+        case 's': opt.starve_min = (uint32_t)strtoul(optarg, NULL, 0); break;
+        case 'D': opt.demote_prio = atoi(optarg); break;
         case 'v': opt.verbose++; break;
         default:
             fprintf(stderr, "usage: kickgated [-c cfg] [-m progress|heartbeat] [-p prio] [-P period_ms] [-t hw_timeout_ms]\n"
-                            "                 [-g grace_ms] [-R svc_restarts] [-L boot_loop_limit] [-S stable_ms] [-d dir] [-w wdt] [-v]\n");
+                            "                 [-g grace_ms] [-R svc_restarts] [-L boot_loop_limit] [-S stable_ms] [-d dir] [-w wdt]\n"
+                            "                 [-s starve_min (0 = off)] [-D demote_prio] [-v]\n");
             return 2;
         }
     }
@@ -479,7 +558,8 @@ int main(int argc, char **argv)
     pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
     mlockall(MCL_CURRENT | MCL_FUTURE);
 
-    kg_policy_t pol = { .mode = opt.mode, .grace_ms = opt.grace_ms, .svc_restarts_max = opt.svc_restarts };
+    kg_policy_t pol = { .mode = opt.mode, .grace_ms = opt.grace_ms, .svc_restarts_max = opt.svc_restarts,
+                         .starve_min = opt.starve_min };
     kg_init(&st, &pol, now_ms());
     load_config();
     boot_accounting();

@@ -51,6 +51,8 @@ typedef struct {
     int       degraded;            /* boot-loop limit reached: never stop kicking; restart only
                                       the failing service, with exponential backoff */
     uint32_t  backoff_max_ms;      /* cap for degraded-mode backoff (default 60000) */
+    uint32_t  starve_min;          /* this many critical services due for action at once suggests
+                                      CPU starvation: ask for a culprit scan first (0 = off) */
 } kg_policy_t;
 
 typedef enum {
@@ -58,6 +60,8 @@ typedef enum {
     KG_ACT_RESTART_GROUP = 2,
     KG_ACT_STOP_KICKING = 3,
     KG_ACT_RECOVERED = 4,          /* a service in an incident made progress again */
+    KG_ACT_STARVATION = 5,         /* several services stalled together: find and demote a CPU hog */
+    KG_ACT_STARVATION_CLEARED = 6, /* every service in the starvation set made progress again */
 } kg_act_kind_t;
 
 typedef struct {
@@ -65,6 +69,7 @@ typedef struct {
     int           svc;             /* index into the service table */
     kg_rung_t     rung;            /* rung reached by this action */
     uint64_t      stalled_ms;      /* how long the service had made no progress */
+    uint32_t      stalled_mask;    /* STARVATION, STOP_KICKING: every critical service stalled now */
 } kg_action_t;
 
 typedef struct {
@@ -73,6 +78,10 @@ typedef struct {
     int         nsvc;
     uint64_t    start_ms;
     int         stop_kicking;      /* latched once rung 3 is reached */
+    /* starvation episode: one culprit scan per episode, then the normal ladder */
+    uint32_t    starve_mask;       /* services stalled when the scan was requested (0 = none) */
+    uint64_t    starve_since_ms;
+    uint64_t    starve_hold_until_ms; /* no escalation of starve_mask services before this */
 } kg_state_t;
 
 void kg_init(kg_state_t *st, const kg_policy_t *policy, uint64_t now_ms);
@@ -85,6 +94,9 @@ int  kg_on_register(kg_state_t *st, const char *name, uint32_t window_ms, int cr
 void kg_on_progress(kg_state_t *st, int svc, uint64_t work, uint64_t now_ms);
 void kg_on_heartbeat(kg_state_t *st, int svc, uint64_t now_ms);
 void kg_on_disconnect(kg_state_t *st, int svc, uint64_t now_ms);
+
+/* the daemon reports the outcome of a culprit scan: demoted=0 releases the hold at once */
+void kg_on_starvation_result(kg_state_t *st, int demoted, uint64_t now_ms);
 
 /* returns 1 to kick, 0 not to; fills up to max actions in out[], count in *nact */
 int  kg_evaluate(kg_state_t *st, uint64_t now_ms, kg_action_t *out, int max, int *nact);

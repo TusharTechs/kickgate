@@ -37,8 +37,8 @@ $(OUT)/qwdtd: drivers/qwdtd/qwdtd.c $(OUT)/libqwdt.a
 $(OUT)/wdtctl: tools/wdtctl/wdtctl.c $(OUT)/libqwdt.a
 	$(CC) $(CFLAGS) -o $@ $< $(OUT)/libqwdt.a
 
-$(OUT)/kickgated: kickgated/kickgated.c kickgated/ladder.c kickgated/record.c kickgated/record.h kickgated/ladder.h $(OUT)/libqwdt.a
-	$(CC) $(CFLAGS) -o $@ kickgated/kickgated.c kickgated/ladder.c kickgated/record.c $(OUT)/libqwdt.a -lsecpol
+$(OUT)/kickgated: kickgated/kickgated.c kickgated/ladder.c kickgated/record.c kickgated/culprit.c kickgated/culprit.h kickgated/record.h kickgated/ladder.h $(OUT)/libqwdt.a
+	$(CC) $(CFLAGS) -o $@ kickgated/kickgated.c kickgated/ladder.c kickgated/record.c kickgated/culprit.c $(OUT)/libqwdt.a -lsecpol
 
 $(OUT)/kgctl: tools/kgctl/kgctl.c $(OUT)/libkgate.a
 	$(CC) $(CFLAGS) -o $@ $< $(OUT)/libkgate.a
