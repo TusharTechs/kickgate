@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Rewrite the README results section from results/*.json (no hand-typed numbers).
+
+    render-results.py      -> replaces the text between the results markers in README.md
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+START, END = "<!-- results:start -->", "<!-- results:end -->"
+ARM = {"A": "Conventional kicker", "B": "**Kickgate**", "C1": "Kickgate, progress check off", "C2": "Kickgate below service priority"}
+FAULT = {"H": "healthy", "F1": "crash", "F2": "livelock", "F3": "runaway high-priority job", "F4": "watchdog driver killed", "F5": "wedge"}
+
+
+def load(name):
+    p = os.path.join(HERE, "results", f"{name}.json")
+    return json.load(open(p)) if os.path.exists(p) else None
+
+
+def main() -> int:
+    c = load("campaign1")
+    o = load("oracle1")
+    lr = load("oracle1-linux-reference")
+    out = [START, "", "## Results",
+           "",
+           "Functional outcomes of Kickgate on QNX OS 8.0 x86_64 in QEMU (TCG with `-icount`). Thresholds were committed "
+           "before every run (`scenarios/`). These are not QNX performance measurements and nothing is compared with any "
+           "other operating system. Full tables: `docs/results-*.md`; every run can be replayed with `replay/show.sh`.", ""]
+    if c:
+        rows = {(r["arm"], r["fault"]): r for r in c["table"]}
+        out += [f"### Campaign 1: {c['runs']} runs, one fault injected into a live station per run", "",
+                "| Fault | " + " | ".join(ARM[a] for a in ("A", "B", "C1", "C2")) + " |",
+                "|---|---|---|---|---|"]
+        for f in ("H", "F1", "F2", "F3", "F4", "F5"):
+            cells = []
+            for a in ("A", "B", "C1", "C2"):
+                r = rows.get((a, f))
+                if not r:
+                    cells.append("–")
+                    continue
+                txt = f"working {r['station_working']}/{r['runs']}"
+                if r["hw_reset"]:
+                    txt += f"; reset {r['hw_reset']}/{r['runs']}, cause {r['cause_recorded']}/{r['runs']}"
+                cells.append(txt)
+            out.append(f"| {FAULT[f]} | " + " | ".join(cells) + " |")
+        out += ["", f"False resets in healthy runs, all arms: **{c['false_resets_in_healthy_runs']}**. "
+                "Kickgate meets every pre-registered rule: " +
+                ", ".join(f"{f} {v['pass_runs']}/{v['runs']}" for f, v in sorted(c["arm_B_verdict"].items())) + ".", ""]
+    if o:
+        out += ["### Driver oracle", "",
+                f"The clean-room i6300esb driver is accepted in **{o['reference_accepted']}/{o['reference_runs']}** runs; "
+                f"**{o['mutants_rejected']}/{len(o['mutants'])}** frozen broken drivers are rejected "
+                "(judged only from QEMU's trace and watchdog events)."]
+        if lr is not None:
+            out.append(f"Linux's in-tree driver on the same emulated device is {'accepted' if lr.get('accepted') else 'rejected'} "
+                       "under the same spec, an independent check that the spec is not tailored to our driver.")
+        surv = [m for m in o["mutants"] if not m["rejected"]]
+        if surv:
+            out.append("Not caught: " + "; ".join(f"{m['id']} ({m['bug']})" for m in surv) + ".")
+        out.append("")
+    out.append(END)
+    readme = open(os.path.join(HERE, "README.md")).read()
+    block = "\n".join(out)
+    if START in readme:
+        pre, rest = readme.split(START, 1)
+        post = rest.split(END, 1)[1]
+        readme = pre + block + post
+    else:
+        readme = readme.replace("## Components", block + "\n\n## Components", 1)
+    open(os.path.join(HERE, "README.md"), "w").write(readme)
+    print("README results section updated")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

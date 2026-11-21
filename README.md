@@ -16,6 +16,27 @@ A weather mast, a telecom site, a river gauge: when a service on an unattended b
 | keeps failing across reboots | after 3 consecutive watchdog resets: **degraded mode** — no more resets, healthy services keep running, only the failing one is retried with backoff |
 | and the watchdog driver itself is killed | `slm` restarts `qwdtd`, which **adopts the running hardware timer** instead of stopping it; the box stays up |
 
+<!-- results:start -->
+
+## Results
+
+Functional outcomes of Kickgate on QNX OS 8.0 x86_64 in QEMU (TCG with `-icount`). Thresholds were committed before every run (`scenarios/`). These are not QNX performance measurements and nothing is compared with any other operating system. Full tables: `docs/results-*.md`; every run can be replayed with `replay/show.sh`.
+
+### Campaign 1: 145 runs, one fault injected into a live station per run
+
+| Fault | Conventional kicker | **Kickgate** | Kickgate, progress check off | Kickgate below service priority |
+|---|---|---|---|---|
+| healthy | working 10/10 | working 10/10 | working 5/5 | working 5/5 |
+| crash | working 10/10 | working 10/10 | – | – |
+| livelock | working 0/10 | working 10/10 | working 0/5 | – |
+| runaway high-priority job | working 10/10; reset 10/10, cause 0/10 | working 10/10; reset 10/10, cause 10/10 | – | working 5/5; reset 5/5, cause 0/5 |
+| watchdog driver killed | working 10/10 | working 10/10 | – | – |
+| wedge | working 0/10 | working 10/10 | working 0/5 | – |
+
+False resets in healthy runs, all arms: **0**. Kickgate meets every pre-registered rule: F1 10/10, F2 10/10, F3 10/10, F4 10/10, F5 10/10, H 10/10.
+
+<!-- results:end -->
+
 ## Components
 
 | Path | What | Reusable on its own |
