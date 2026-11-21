@@ -1,3 +1,5 @@
 #!/usr/bin/env bash
-# Open the Kickgate replay in a browser. Needs only Python 3 (no QNX licence, no network).
-cd "$(dirname "$0")" && echo "Kickgate replay: http://localhost:8787/" && exec python3 -m http.server 8787 --bind 127.0.0.1
+# Open the Kickgate replay. It is a static page that reads data.js beside it: no QNX
+# licence, server or network needed. Falls back to printing the path.
+f="$(cd "$(dirname "$0")" && pwd)/index.html"
+{ command -v open >/dev/null && open "$f"; } || { command -v xdg-open >/dev/null && xdg-open "$f"; } || echo "open $f in a browser"

@@ -22,21 +22,28 @@
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
   .tabs button { border: 1px solid var(--line); background: var(--card); color: var(--fg); padding: 4px 10px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; }
   .tabs button.on { border-color: var(--accent); color: var(--accent); }
-  .ev { display: grid; grid-template-columns: 70px 110px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
-  .ev .k { font-weight: 600; }
-  .k.restart-service, .k.restart-group { color: var(--warn); } .k.stop-kicking, .k.reset { color: var(--bad); }
-  .k.recovered, .k.stable { color: var(--ok); } .k.boot { color: var(--accent); }
+  .ev { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .ev details { margin-top: 2px; } .ev summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 4px 0 8px; }
+  .seg button { border: 0; background: var(--card); color: var(--fg); padding: 6px 14px; font: inherit; cursor: pointer; }
+  .seg button.on { background: var(--accent); color: var(--bg); }
+  .verdict { margin: 8px 0; padding-left: 18px; } .verdict li { margin: 2px 0; }
+  .t-warn { color: var(--warn); } .t-bad { color: var(--bad); } .t-ok { color: var(--ok); } .t-info { color: var(--accent); }
+  .t-scn { color: var(--muted); }
   code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Kickgate replay</h1>
-  <p class="muted">Recorded runs of Kickgate on QNX OS 8.0 x86_64 in QEMU. Everything on this page comes from <code>replay/data.json</code>; no QNX licence, network access or keys are needed. <span id="note"></span></p>
+  <p class="muted">Recorded runs of Kickgate on QNX OS 8.0 x86_64 in QEMU. This page reads only <code>data.js</code> next to it: open the file directly, no QNX licence, server, network or keys needed. Results are functional outcomes of this software in an emulator, not QNX performance measurements.</p>
 
-  <h2>Campaign results</h2>
+  <div class="seg" id="camps" role="tablist" aria-label="Campaign"></div>
+  <p class="small muted" id="cnote"></p>
+
+  <h2>Results</h2>
   <div class="wrap"><table id="table"></table></div>
-  <p class="small muted" id="false"></p>
+  <ul class="verdict small" id="verdict"></ul>
 
   <h2>One run, step by step</h2>
   <div class="tabs" id="tabs"></div>
@@ -45,46 +52,127 @@
   <h2>Driver oracle</h2>
   <div id="oracle" class="small"></div>
 </main>
+<script src="data.js"></script>
 <script>
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ARMS = {A:'conventional kicker', B:'Kickgate', C1:'Kickgate, heartbeat only', C2:'Kickgate below service priority'};
-const FAULTS = {H:'healthy', F1:'crash', F2:'livelock', F3:'runaway job', F4:'driver killed', F5:'wedge'};
-fetch('data.json').then(r => r.json()).then(d => {
-  document.getElementById('note').textContent = d.note || '';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const list = a => !a || !a.length ? '' : a.length === 1 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const short = s => String(s || '').split(/[:(]/)[0].trim();
+const frac = (k, n) => `${k}/${n}`;
+const cls = (k, n, good = true) => k === (good ? n : 0) ? 'ok' : (k === (good ? 0 : n) ? 'bad' : 'warn');
+
+/* kickgated history and guest markers in plain English (same wording as kgctl why) */
+function say(h) {
+  const c = h.culprit;
+  switch (h.event) {
+  case 'guest-boot': return ['t-info', h.boot > 1 ? 'The machine came back up after the hardware watchdog reset it.' : 'The machine booted.'];
+  case 'scenario': {
+    const m = /^inject (\w+)/.exec(h.text); if (m) return ['t-scn', `Fault injected: ${m[1]}.`];
+    if (/^(start|done|post start|post re-apply)/.test(h.text)) return ['t-scn', 'Test harness: ' + h.text];
+    return null; }
+  case 'boot': return h.previous_reset === 'watchdog'
+      ? ['t-info', 'kickgated started after a watchdog reset and read the saved reason' + (h.previous_cause && h.previous_cause.stalled ? `: ${list(h.previous_cause.stalled)} had stopped doing work.` : '.') + (h.degraded ? ' Degraded mode: no more resets.' : '')]
+      : ['t-info', 'kickgated started; the previous reset was not the watchdog.'];
+  case 'simultaneous-stall':
+    if (h.action === 'demoted' && c) return ['t-warn', `${list(h.stalled)} stopped doing work at the same time. ${c.name} (pid ${c.pid}) was taking the CPU at priority ${c.priority}, above them. Kickgate lowered it to priority ${c.demoted_to} instead of restarting anything.`];
+    return ['t-warn', `${list(h.stalled)} stopped doing work at the same time. Nothing above them was using the CPU, so Kickgate went on to restart them.`];
+  case 'simultaneous-stall-cleared': return ['t-ok', `${list(h.services)} are doing work again.`];
+  case 'restart-service': return ['t-warn', `${h.service} had stopped doing work; Kickgate restarted it (attempt ${h.attempt}).`];
+  case 'restart-group': return ['t-warn', `${h.service} still was not doing work; Kickgate restarted its group (${h.group}).`];
+  case 'recovered': return ['t-ok', `${h.service} is doing work again.`];
+  case 'stop-kicking': return ['t-bad', `${list(h.stalled || [h.service])} still did no work after the restarts. Kickgate saved the reason and stopped kicking the hardware watchdog.`];
+  case 'watchdog-driver-unreachable': return ['t-warn', 'The watchdog driver stopped answering; Kickgate keeps trying to reach it.'];
+  case 'watchdog-driver-reconnected': return ['t-ok', 'The watchdog driver is answering again; kicks resumed.'];
+  case 'cause-recorded': return ['t-warn', 'Kickgate saved the reason before the hardware timer could expire.'];
+  case 'daemon-restart': return ['t-info', 'kickgated itself was restarted; supervision continued.'];
+  case 'stable': return ['t-ok', 'The station ran healthy long enough after the resets: the reset loop is over.'];
+  case 'register-refused': return ['t-warn', `Refused a registration as "${h.service}": that name is not in the configuration.`];
+  default: return null;   /* register / disconnect: routine */
+  }
+}
+
+function outcomeLine(camp, o) {
+  if (!o) return '';
+  const yes = (v, good = true) => v == null ? '<span class="muted">n/a</span>' : `<span class="${!!v === good ? 'ok' : 'bad'}">${v ? 'yes' : 'no'}</span>`;
+  if (camp.version === 2)
+    return `working during the fault ${yes(o.working_during)}, at the end ${yes(o.working_end)}, hardware resets ${o.hw_resets}, hog named and demoted ${yes(o.demoted_culprit)}`;
+  return `working at the end ${yes(o.station_working)}, hardware resets ${o.hw_resets}, cause recorded ${yes(o.cause_recorded)}`;
+}
+
+function render(ci) {
+  const D = window.KICKGATE_REPLAY, camp = D.campaigns[ci];
+  [...document.getElementById('camps').children].forEach((b, j) => b.classList.toggle('on', j === ci));
+  document.getElementById('cnote').textContent = `${camp.runs} runs. Thresholds were committed before the runs (scenarios/${camp.name}/thresholds.toml).`;
+  const A = a => `${esc(a)} <span class="muted small">${esc(short(camp.arms[a]))}</span>`;
+  const F = f => `${esc(f)} <span class="muted small">${esc(short(camp.faults[f]))}</span>`;
   const t = document.getElementById('table');
-  t.innerHTML = '<tr><th>Arm</th><th>Fault</th><th>Runs</th><th>Station working at end</th><th>Hardware reset</th><th>Cause recorded</th></tr>' +
-    d.table.map(r => `<tr><td>${esc(r.arm)} <span class="muted small">${esc(ARMS[r.arm]||'')}</span></td><td>${esc(r.fault)} <span class="muted small">${esc(FAULTS[r.fault]||'')}</span></td><td>${r.runs}</td>
-      <td class="${r.station_working===r.runs?'ok':(r.station_working===0?'bad':'warn')}">${r.station_working}/${r.runs}</td>
-      <td>${r.hw_reset}/${r.runs}</td><td>${r.cause_recorded}/${r.runs}</td></tr>`).join('');
-  document.getElementById('false').textContent = `False resets across all healthy runs: ${d.false_resets_in_healthy_runs}`;
+  if (camp.version === 2) {
+    t.innerHTML = '<tr><th>Arm</th><th>Fault</th><th>Runs</th><th>Working during the fault</th><th>Working at the end</th><th>Hardware reset</th><th>Hog named and demoted</th></tr>' +
+      camp.table.map(r => `<tr><td>${A(r.arm)}</td><td>${F(r.fault)}</td><td>${r.runs}</td>
+        <td class="${r.fault === 'H' || r.fault === 'F2' || r.fault === 'F6' ? '' : cls(r.working_during, r.runs)}">${r.fault === 'H' || r.fault === 'F2' || r.fault === 'F6' ? '<span class="muted">–</span>' : frac(r.working_during, r.runs)}</td>
+        <td class="${cls(r.working_end, r.runs)}">${frac(r.working_end, r.runs)}</td><td>${frac(r.hw_reset, r.runs)}</td><td>${frac(r.demoted_culprit, r.runs)}</td></tr>`).join('');
+  } else {
+    t.innerHTML = '<tr><th>Arm</th><th>Fault</th><th>Runs</th><th>Working at the end</th><th>Hardware reset</th><th>Cause recorded</th><th>Cause names the origin</th></tr>' +
+      camp.table.map(r => `<tr><td>${A(r.arm)}</td><td>${F(r.fault)}</td><td>${r.runs}</td>
+        <td class="${cls(r.station_working, r.runs)}">${frac(r.station_working, r.runs)}</td><td>${frac(r.hw_reset, r.runs)}</td>
+        <td>${frac(r.cause_recorded, r.runs)}</td><td>${frac(r.cause_names_origin ?? 0, r.runs)}</td></tr>`).join('');
+  }
+  document.getElementById('verdict').innerHTML = `<li>False resets across all healthy runs: <b>${camp.false_resets_in_healthy_runs}</b></li>` +
+    Object.entries(camp.arm_B_verdict).sort().map(([f, v]) => {
+      const n = v.pass_literal !== undefined ? v.pass_runs_literal : v.pass_runs, ok = v.pass_literal !== undefined ? v.pass_literal : v.pass;
+      return `<li>Kickgate, ${esc(f)} (${esc(short(camp.faults[f]))}): ${n}/${v.runs} against the pre-registered rule — <span class="${ok ? 'ok' : 'bad'}">${ok ? 'pass' : 'fail'}</span></li>`;
+    }).join('');
+
   const tabs = document.getElementById('tabs');
-  d.scenarios.forEach((s, i) => {
+  tabs.innerHTML = '';
+  camp.scenarios.forEach((s, i) => {
     const b = document.createElement('button');
-    b.textContent = `${s.arm} · ${s.fault}`;
+    b.textContent = `${s.arm} · ${short(camp.faults[s.fault]) || s.fault}`;
+    b.title = `${camp.arms[s.arm]} — ${camp.faults[s.fault]}`;
     b.onclick = () => show(i);
     tabs.appendChild(b);
   });
   function show(i) {
     [...tabs.children].forEach((b, j) => b.classList.toggle('on', i === j));
-    const s = d.scenarios[i], o = s.outcome || {};
+    const s = camp.scenarios[i];
     const rows = [];
-    s.markers.forEach(m => rows.push({boot:m.boot, kind:m.kind==='boot'?'boot':'scenario', text:m.text||'guest boot complete'}));
-    s.history.forEach(h => { if (h.event !== 'register' && h.event !== 'disconnect')
-      rows.push({boot:h.boot, kind:h.event, text:Object.entries(h).filter(([k])=>!['boot','event','uptime_ms'].includes(k)).map(([k,v])=>`${k}=${typeof v==='object'?JSON.stringify(v):v}`).join('  '), t:h.uptime_ms}); });
+    /* guest markers and kickgated history, each in its own order, grouped by boot */
+    const boots = Math.max(1, ...s.markers.map(m => m.boot), ...s.history.map(h => h.boot || 1));
+    for (let b = 1; b <= boots; b++) {
+      s.markers.filter(m => m.boot === b && m.event === 'guest-boot').forEach(m => rows.push([b, m]));
+      const hs = s.history.filter(h => (h.boot || 1) === b), ms = s.markers.filter(m => m.boot === b && m.event === 'scenario');
+      const inj = ms.findIndex(m => /^inject/.test(m.text));
+      /* start-up records (boot, registrations) precede the injection; the rest follow it */
+      const ROUTINE = ['boot', 'register', 'disconnect', 'daemon-restart'];
+      let k = 0; while (k < hs.length && ROUTINE.includes(hs[k].event)) k++;
+      ms.slice(0, inj < 0 ? ms.length : inj).forEach(m => rows.push([b, m]));
+      hs.slice(0, k).forEach(h => rows.push([b, h]));
+      if (inj >= 0) rows.push([b, ms[inj]]);
+      hs.slice(k).forEach(h => rows.push([b, h]));
+      if (inj >= 0) ms.slice(inj + 1).forEach(m => rows.push([b, m]));
+    }
     document.getElementById('detail').innerHTML =
-      `<p><b>${esc(ARMS[s.arm])}</b>, fault <b>${esc(FAULTS[s.fault])}</b>, seed ${s.seed}: station working at end
-       <span class="${o.station_working?'ok':'bad'}">${o.station_working?'yes':'no'}</span>, hardware resets ${o.hw_resets??'?'},
-       cause recorded <span class="${o.cause_recorded?'ok':'muted'}">${o.cause_recorded?'yes':'no'}</span>.</p>` +
-      rows.map(r => `<div class="ev"><span class="muted">boot ${r.boot}${r.t!=null?' · '+(r.t/1000).toFixed(1)+'s':''}</span><span class="k ${esc(r.kind)}">${esc(r.kind)}</span><code>${esc(r.text)}</code></div>`).join('');
+      `<p><b>${esc(camp.arms[s.arm])}</b><br>Fault: ${esc(camp.faults[s.fault])}<br>Seed ${s.seed}: ${outcomeLine(camp, s.outcome)}.</p>` +
+      rows.map(([b, h]) => { const r = say(h); if (!r) return '';
+        const raw = h.event === 'scenario' ? h.text : JSON.stringify(h);
+        return `<div class="ev"><span class="muted small">boot ${b}</span><div><span class="${r[0]}">${esc(r[1])}</span><details><summary>record</summary><code>${esc(raw)}</code></details></div></div>`; }).join('');
   }
-  if (d.scenarios.length) show(Math.max(0, d.scenarios.findIndex(s => s.arm === 'B' && s.fault === 'F3')));
-  const o = d.oracle1, lr = d.oracle1_linux_reference;
+  const pick = camp.scenarios.findIndex(s => s.arm === 'B' && (s.fault === 'F3p' || s.fault === 'F3'));
+  if (camp.scenarios.length) show(Math.max(0, pick));
+}
+
+(function init() {
+  const D = window.KICKGATE_REPLAY;
+  if (!D) { document.getElementById('cnote').textContent = 'data.js not found next to this page: run tools/make-replay.py.'; return; }
+  const seg = document.getElementById('camps');
+  D.campaigns.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.name.replace('campaign', 'Campaign '); b.onclick = () => render(i); seg.appendChild(b); });
+  render(D.campaigns.length - 1);
+  const o = D.oracle1, lr = D.oracle1_linux_reference;
   let h = '';
-  if (o) h += `<p>Reference driver accepted <b>${o.reference_accepted}/${o.reference_runs}</b>; broken drivers rejected <b>${o.mutants_rejected}/${o.mutants.length}</b>.</p>
-     <div class="wrap"><table><tr><th>Mutant</th><th>Bug</th><th>Rejected</th><th>Rules</th></tr>${o.mutants.map(m=>`<tr><td>${m.id}</td><td>${esc(m.bug)}</td><td class="${m.rejected?'ok':'bad'}">${m.rejected?'yes':'no'}</td><td>${esc(m.rules.join(', '))}</td></tr>`).join('')}</table></div>`;
-  if (lr) h += `<p>Independent reference: Linux's in-tree driver on the same QEMU device — ${lr.accepted?'<span class="ok">accepted</span>':'<span class="bad">rejected</span>'}.</p>`;
-  document.getElementById('oracle').innerHTML = h || '<p class="muted">Oracle results not yet available.</p>';
-});
+  if (o) h += `<p>The clean-room driver is accepted in <b>${o.reference_accepted}/${o.reference_runs}</b> runs; frozen broken drivers rejected: <b>${o.mutants_rejected}/${o.mutants.length}</b>.</p>
+     <div class="wrap"><table><tr><th>Broken driver</th><th>Bug</th><th>Rejected</th><th>Rules that caught it</th></tr>${o.mutants.map(m => `<tr><td>${m.id}</td><td>${esc(m.bug)}</td><td class="${m.rejected ? 'ok' : 'bad'}">${m.rejected ? 'yes' : 'no'}</td><td>${esc(m.rules.join(', '))}</td></tr>`).join('')}</table></div>`;
+  if (lr) h += `<p>Independent reference: Linux's in-tree driver on the same emulated device is ${lr.accepted ? '<span class="ok">accepted</span>' : '<span class="bad">rejected</span>'} under the same spec.</p>`;
+  document.getElementById('oracle').innerHTML = h || '<p class="muted">Oracle results not available.</p>';
+})();
 </script>
 </body>
 </html>
