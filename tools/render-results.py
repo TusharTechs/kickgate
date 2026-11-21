@@ -52,7 +52,37 @@ def main() -> int:
         if lit_fail:
             out.append(f"**{', '.join(lit_fail)} fails:** the runaway job is stopped by a reset, but the recorded cause names a "
                        "starved service instead of the job that held the CPU. It was first reported as a pass under a looser "
-                       f"reading; see the corrections in `docs/results-{c['campaign']}.md`.")
+                       f"reading; see the corrections in `docs/results-{c['campaign']}.md`. "
+                       "Campaign 2 tests the fix: a culprit scan that names and demotes the job before anything is restarted.")
+        out.append("")
+    c2 = load("campaign2")
+    if c2:
+        rows = {(r["arm"], r["fault"]): r for r in c2["table"]}
+        arms2 = (("A40", "Conventional kicker at Kickgate's priority"), ("B", "**Kickgate**"), ("B0", "Kickgate, culprit scan off"))
+        out += [f"### Campaign 2: {c2['runs']} runs — a CPU hog above the services, and controls", "",
+                "| Fault | " + " | ".join(n for _, n in arms2) + " |", "|---|---|---|---|"]
+        for f, name in (("H", "healthy"), ("F2", "one service livelocks"), ("F3", "runaway job, 30 s"),
+                        ("F3p", "runaway job that never ends"), ("F6", "two services wedge, no hog")):
+            cells = []
+            for a, _ in arms2:
+                r = rows.get((a, f))
+                if not r:
+                    cells.append("–")
+                    continue
+                n = r["runs"]
+                parts = []
+                if f in ("F3", "F3p"):
+                    parts.append(f"working during {r['working_during']}/{n}")
+                parts.append(f"at end {r['working_end']}/{n}" if f in ("F3", "F3p") else f"working {r['working_end']}/{n}")
+                parts.append(f"reset {r['hw_reset']}/{n}")
+                if r["demoted_culprit"]:
+                    parts.append(f"hog named and demoted {r['demoted_culprit']}/{n}")
+                cells.append("; ".join(parts))
+            out.append(f"| {name} | " + " | ".join(cells) + " |")
+        v = c2["arm_B_verdict"]
+        out += ["", f"False resets in healthy runs, all arms: **{c2['false_resets_in_healthy_runs']}**. "
+                "Kickgate against its pre-registered rules: " +
+                ", ".join(f"{f} {x['pass_runs']}/{x['runs']} {'pass' if x['pass'] else 'FAIL'}" for f, x in sorted(v.items())) + "."]
         out.append("")
     if o:
         out += ["### Driver oracle", "",

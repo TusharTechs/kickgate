@@ -1,20 +1,45 @@
 # Kickgate
 
-**A QNX 8.0 system that rescues itself when nobody can reach it.**
+**When a service on an unattended QNX box stops working, Kickgate finds out why, fixes what it can, and resets the machine only as a last resort, with the reason saved.**
 
-A weather mast, a telecom site, a river gauge: when a service on an unattended box stops doing its job, a conventional watchdog kicker keeps kicking as long as its own thread runs, and the box sits there broken until someone drives out. Kickgate makes every critical service *prove progress* before the hardware watchdog is kicked, climbs an escalation ladder when one stops, and leaves a record of why the machine reset that survives the reset.
+A weather mast, a telecom site, a river gauge: nobody is there when a service hangs. A conventional watchdog kicker keeps kicking as long as its own thread runs, so the box can sit there broken. When the watchdog does fire, the reboot erases the evidence of why. Kickgate is a supervisor for QNX OS 8.0 that closes both gaps.
+
+```text
+$ kgctl why
+Now
+  All 3 supervised services are doing work.
+  The hardware watchdog is being kicked.
+  kgctl (pid 487451) is still running, at priority 1 since Kickgate lowered it.
+
+This boot (1)
+- Started normally (the previous reset was not the watchdog).
+- sampler, uplink and writer stopped doing work at the same time. kgctl (pid 487451) was taking the CPU at
+  priority 20, above them; Kickgate lowered it to priority 1 instead of restarting anything.
+- sampler, uplink and writer are doing work again; nothing was restarted and the machine was not reset.
+```
+<sub>Real output on QNX OS 8.0 in QEMU, after a test program (`kgctl hog 20 30`) took the CPU at priority 20.</sub>
+
+**Three ideas**
+
+1. **Kick only on proof of progress.** The hardware watchdog is kicked only while every critical service shows that its work counter is advancing. A timer, or a thread that is merely alive, cannot keep a broken station "healthy".
+2. **Find the culprit before restarting anything.** When several services stop at once, the usual reason is something above them taking the CPU. kickgated samples every thread's running time through `/proc`, names the thread responsible and lowers its priority. Restarts come only if that does not help.
+3. **Reset last, and never lose the reason.** If the ladder of restarts fails, Kickgate saves the cause durably, then stops kicking, and the hardware resets the machine. The next boot reports why. After three watchdog resets in a row it stops resetting and keeps the healthy services running (degraded mode).
+
+Why these two gaps matter, with public cases: [docs/why-this-matters.md](docs/why-this-matters.md).
 
 > Built for the QNX Global Hackathon (November–December 2026). Runs on QNX OS 8.0 x86_64 in QEMU. Results below are functional outcomes of this software in an emulator, not QNX performance measurements.
 
 ## What it does
 
-| When a critical service... | Kickgate |
+| When... | Kickgate |
 |---|---|
-| keeps its heartbeat thread alive but completes no work (livelock, wedge) | restarts it through `slm`, then restarts its group |
-| still makes no progress | writes the cause durably, then **stops kicking**: the hardware watchdog resets the machine |
-| comes back after the reset | the next boot reads the watchdog's previous-reset flag and the persisted cause, and records both |
-| keeps failing across reboots | after 3 consecutive watchdog resets: **degraded mode** — no more resets, healthy services keep running, only the failing one is retried with backoff |
-| and the watchdog driver itself is killed | `slm` restarts `qwdtd`, which **adopts the running hardware timer** instead of stopping it; the box stays up |
+| several critical services stop doing work at the same time | finds the thread taking the CPU above them (two `/proc` samples), names it, and **lowers its priority**: no restart, no reset |
+| a service keeps its heartbeat thread alive but completes no work (livelock, wedge) | restarts it through `slm`, then restarts its group |
+| it still makes no progress | writes the cause durably, then **stops kicking**: the hardware watchdog resets the machine |
+| the machine comes back after the reset | the next boot reads the watchdog's previous-reset flag and the saved cause, and reports both (`kgctl why`) |
+| the service keeps failing across reboots | after 3 consecutive watchdog resets: **degraded mode**. No more resets; healthy services keep running and only the failing one is retried, with backoff |
+| the watchdog driver itself is killed | `slm` restarts `qwdtd`, which **adopts the running hardware timer** instead of stopping it, so the box stays up |
+| something other than the supervisor tries to kick, disarm or impersonate | `qwdtd` accepts kicks only from the client that armed the timer; kickgated accepts only the service names in its configuration |
 
 <!-- results:start -->
 
@@ -34,7 +59,19 @@ Functional outcomes of Kickgate on QNX OS 8.0 x86_64 in QEMU (TCG with `-icount`
 | wedge | working 0/10 | working 10/10 | working 0/5 | – |
 
 False resets in healthy runs, all arms: **0**. Kickgate against its pre-registered rules, read literally: F1 10/10, F2 10/10, F3 0/10, F4 10/10, F5 10/10, H 10/10.
-**F3 fails:** the runaway job is stopped by a reset, but the recorded cause names a starved service instead of the job that held the CPU. It was first reported as a pass under a looser reading; see the corrections in `docs/results-campaign1.md`.
+**F3 fails:** the runaway job is stopped by a reset, but the recorded cause names a starved service instead of the job that held the CPU. It was first reported as a pass under a looser reading; see the corrections in `docs/results-campaign1.md`. Campaign 2 tests the fix: a culprit scan that names and demotes the job before anything is restarted.
+
+### Campaign 2: 80 runs — a CPU hog above the services, and controls
+
+| Fault | Conventional kicker at Kickgate's priority | **Kickgate** | Kickgate, culprit scan off |
+|---|---|---|---|
+| healthy | working 5/5; reset 0/5 | working 10/10; reset 0/10 | working 5/5; reset 0/5 |
+| one service livelocks | – | working 10/10; reset 0/10 | – |
+| runaway job, 30 s | working during 0/5; at end 5/5; reset 0/5 | working during 10/10; at end 10/10; reset 0/10; hog named and demoted 10/10 | working during 0/5; at end 5/5; reset 5/5 |
+| runaway job that never ends | working during 0/5; at end 0/5; reset 0/5 | working during 10/10; at end 10/10; reset 0/10; hog named and demoted 10/10 | working during 0/5; at end 5/5; reset 5/5 |
+| two services wedge, no hog | – | working 10/10; reset 0/10 | – |
+
+False resets in healthy runs, all arms: **0**. Kickgate against its pre-registered rules: F2 10/10 pass, F3 10/10 pass, F3p 10/10 pass, F6 10/10 pass, H 10/10 pass.
 
 ### Driver oracle
 
@@ -51,9 +88,9 @@ Behaviour checks alone catch 14/20 of the broken drivers and protocol checks alo
 | `lib/qwdt/` | hardware watchdog backend interface + `/dev/watchdog` devctl API; backends: Intel 6300ESB (clean-room, see `lib/qwdt/PROVENANCE.md`) and a software fallback | yes |
 | `drivers/qwdtd/` | `qwdtd`, a restartable resource manager serving `/dev/watchdog0` | yes |
 | `lib/kgate/` | `libkgate`, two calls for a service: `kg_register()`, `kg_progress()` | yes |
-| `kickgated/` | the supervisor: decision core (`ladder.c`, host-tested), durable records (`record.c`), daemon (`kickgated.c`) | — |
-| `oracle/` | **qdrv-oracle**: accepts or rejects a QNX driver for a QEMU device from QEMU's own trace and events, with a device spec and a frozen suite of 20 broken drivers | yes |
-| `tools/` | `kgctl` (status, history, cause, fault injection), `wdtctl`, build and SDK helper scripts | — |
+| `kickgated/` | the supervisor: decision core (`ladder.c`, host-tested), culprit scan (`culprit.c`), durable records (`record.c`), daemon (`kickgated.c`) | — |
+| `oracle/` | **qdrv-oracle**: accepts or rejects a QNX driver for a QEMU device from QEMU's own trace and events, with a device spec and a frozen suite of 20 broken drivers; also an **MCP server** so a coding agent can check the driver it writes (`oracle/README.md`) | yes |
+| `tools/` | `kgctl` (`why` in plain English, status, history, cause, fault injection), `wdtctl`, build and SDK helper scripts | — |
 | `services/` | demo station services and `hbkick`, the conventional-kicker baseline | — |
 | `image/` | `mkqnximage` overlay: slm configuration and files | — |
 | `experiments/`, `scenarios/` | pre-registered experiments, thresholds committed before the runs | — |
@@ -69,6 +106,8 @@ Behaviour checks alone catch 14/20 of the broken drivers and protocol checks alo
 | System Launch and Monitor: components, dependencies, restart, runtime control via `/dev/slm` | `image/snippets/slm.custom`; `kickgated/kickgated.c`: `slm_cmd`, `restart_group` |
 | RAM-backed `/dev/shmem` (daemon state that must not survive a reboot) and durable qnx6 writes (cause that must) | `drivers/qwdtd/qwdtd.c`: `state_save`; `kickgated/record.c`: `kg_durable_write` |
 | Image customisation with `mkqnximage` (slm boot, system files) | `tools/build-image.sh`, `image/snippets/` |
+| `/proc` process and thread inspection (`DCMD_PROC_TIDSTATUS`: per-thread priority and running time; `DCMD_PROC_MAPDEBUG_BASE`: executable name) and `SchedSet` on another process's thread | `kickgated/culprit.c`: `kg_find_culprit`, `kg_demote` |
+| Fixed-priority channel (`_NTO_CHF_FIXED_PRIORITY`) and bounded messaging to other servers (`TimerTimeout` on send/reply) | `kickgated/kickgated.c`: `main`, `bound_next_call`, `slm_cmd`, `kick` |
 
 ## Build and run
 
@@ -81,7 +120,8 @@ Behaviour checks alone catch 14/20 of the broken drivers and protocol checks alo
 make test-host                  # decision-core unit tests, any host with a C compiler
 tools/build-image.sh            # builds the binaries and the QNX image (SDP 8.0 host tools)
 scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
-scripts/tssh.sh 'kgctl status'
+scripts/tssh.sh 'kgctl why'
+replay/show.sh                  # recorded runs, no QNX licence needed
 ```
 
 On Apple silicon the SDP host tools run in an x86_64 Linux container (`tools/sdp-shell.sh`, `tools/qsc-setup.sh`).
@@ -90,6 +130,10 @@ On Apple silicon the SDP host tools run in an x86_64 Linux container (`tools/sdp
 
 - Everything here runs in QEMU. Nothing is claimed about hard real-time behaviour on hardware or about physical safety.
 - The Intel 6300ESB exists here only as QEMU's model. Other watchdogs (Intel TCO, the Raspberry Pi 5 PM watchdog) fit the same backend interface but are **untested**.
+- A program running **above** kickgated's priority (40) can starve kickgated itself. The hardware watchdog then still resets the machine, but no cause is saved and no culprit is named. Priorities above the supervisor should be reserved for code that is trusted not to spin.
+- The culprit scan lowers the priority of the thread that used the CPU most. It does not stop the program, and it does not resolve priority inversion on a mutex; QNX mutexes provide priority inheritance for that.
+- All Kickgate processes run as root in the demo image. Kick ownership and the name allow-list stop accidents and impersonation by other clients, but not a hostile root process; a production image would add a security policy (`secpol`).
+- The watchdog backend issues PCI configuration cycles through ports 0xCF8/0xCFC and is safe only on one CPU (`lib/qwdt/PROVENANCE.md`).
 - The oracle's behavioural signals come from QEMU's model; its frozen broken-driver suite makes it partially independent of the driver author, not of the emulator.
 
 ## Licence
