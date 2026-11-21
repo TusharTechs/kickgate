@@ -5,17 +5,17 @@
   {
    "arm": "A",
    "fault": "F1",
-   "runs": 5,
-   "station_working": 5,
+   "runs": 10,
+   "station_working": 10,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 5,
+   "meets_B_rule": 10,
    "incomplete": 0
   },
   {
    "arm": "A",
    "fault": "F2",
-   "runs": 4,
+   "runs": 10,
    "station_working": 0,
    "hw_reset": 0,
    "cause_recorded": 0,
@@ -25,9 +25,9 @@
   {
    "arm": "A",
    "fault": "F3",
-   "runs": 4,
-   "station_working": 4,
-   "hw_reset": 4,
+   "runs": 10,
+   "station_working": 10,
+   "hw_reset": 10,
    "cause_recorded": 0,
    "meets_B_rule": 0,
    "incomplete": 0
@@ -35,17 +35,17 @@
   {
    "arm": "A",
    "fault": "F4",
-   "runs": 4,
-   "station_working": 4,
+   "runs": 10,
+   "station_working": 10,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 4,
+   "meets_B_rule": 10,
    "incomplete": 0
   },
   {
    "arm": "A",
    "fault": "F5",
-   "runs": 4,
+   "runs": 10,
    "station_working": 0,
    "hw_reset": 0,
    "cause_recorded": 0,
@@ -55,26 +55,96 @@
   {
    "arm": "A",
    "fault": "H",
-   "runs": 4,
-   "station_working": 4,
+   "runs": 10,
+   "station_working": 10,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 4,
+   "meets_B_rule": 10,
    "incomplete": 0
   },
   {
    "arm": "B",
    "fault": "F1",
-   "runs": 4,
-   "station_working": 4,
+   "runs": 10,
+   "station_working": 10,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 4,
+   "meets_B_rule": 10,
    "incomplete": 0
   },
   {
    "arm": "B",
    "fault": "F2",
+   "runs": 10,
+   "station_working": 10,
+   "hw_reset": 0,
+   "cause_recorded": 0,
+   "meets_B_rule": 10,
+   "incomplete": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F3",
+   "runs": 10,
+   "station_working": 10,
+   "hw_reset": 10,
+   "cause_recorded": 10,
+   "meets_B_rule": 10,
+   "incomplete": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F4",
+   "runs": 10,
+   "station_working": 10,
+   "hw_reset": 0,
+   "cause_recorded": 0,
+   "meets_B_rule": 10,
+   "incomplete": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F5",
+   "runs": 10,
+   "station_working": 10,
+   "hw_reset": 0,
+   "cause_recorded": 0,
+   "meets_B_rule": 10,
+   "incomplete": 0
+  },
+  {
+   "arm": "B",
+   "fault": "H",
+   "runs": 10,
+   "station_working": 10,
+   "hw_reset": 0,
+   "cause_recorded": 0,
+   "meets_B_rule": 10,
+   "incomplete": 0
+  },
+  {
+   "arm": "C1",
+   "fault": "F2",
+   "runs": 5,
+   "station_working": 0,
+   "hw_reset": 0,
+   "cause_recorded": 0,
+   "meets_B_rule": 0,
+   "incomplete": 0
+  },
+  {
+   "arm": "C1",
+   "fault": "F5",
+   "runs": 5,
+   "station_working": 0,
+   "hw_reset": 0,
+   "cause_recorded": 0,
+   "meets_B_rule": 0,
+   "incomplete": 0
+  },
+  {
+   "arm": "C1",
+   "fault": "H",
    "runs": 5,
    "station_working": 5,
    "hw_reset": 0,
@@ -83,81 +153,11 @@
    "incomplete": 0
   },
   {
-   "arm": "B",
-   "fault": "F3",
-   "runs": 4,
-   "station_working": 4,
-   "hw_reset": 4,
-   "cause_recorded": 4,
-   "meets_B_rule": 4,
-   "incomplete": 0
-  },
-  {
-   "arm": "B",
-   "fault": "F4",
-   "runs": 4,
-   "station_working": 4,
-   "hw_reset": 0,
-   "cause_recorded": 0,
-   "meets_B_rule": 4,
-   "incomplete": 0
-  },
-  {
-   "arm": "B",
-   "fault": "F5",
-   "runs": 4,
-   "station_working": 4,
-   "hw_reset": 0,
-   "cause_recorded": 0,
-   "meets_B_rule": 4,
-   "incomplete": 0
-  },
-  {
-   "arm": "B",
-   "fault": "H",
-   "runs": 4,
-   "station_working": 4,
-   "hw_reset": 0,
-   "cause_recorded": 0,
-   "meets_B_rule": 4,
-   "incomplete": 0
-  },
-  {
-   "arm": "C1",
-   "fault": "F2",
-   "runs": 4,
-   "station_working": 0,
-   "hw_reset": 0,
-   "cause_recorded": 0,
-   "meets_B_rule": 0,
-   "incomplete": 0
-  },
-  {
-   "arm": "C1",
-   "fault": "F5",
-   "runs": 4,
-   "station_working": 0,
-   "hw_reset": 0,
-   "cause_recorded": 0,
-   "meets_B_rule": 0,
-   "incomplete": 0
-  },
-  {
-   "arm": "C1",
-   "fault": "H",
-   "runs": 4,
-   "station_working": 4,
-   "hw_reset": 0,
-   "cause_recorded": 0,
-   "meets_B_rule": 4,
-   "incomplete": 0
-  },
-  {
    "arm": "C2",
    "fault": "F3",
-   "runs": 4,
-   "station_working": 4,
-   "hw_reset": 4,
+   "runs": 5,
+   "station_working": 5,
+   "hw_reset": 5,
    "cause_recorded": 0,
    "meets_B_rule": 0,
    "incomplete": 0
@@ -165,44 +165,44 @@
   {
    "arm": "C2",
    "fault": "H",
-   "runs": 4,
-   "station_working": 4,
+   "runs": 5,
+   "station_working": 5,
    "hw_reset": 0,
    "cause_recorded": 0,
-   "meets_B_rule": 4,
+   "meets_B_rule": 5,
    "incomplete": 0
   }
  ],
  "false_resets_in_healthy_runs": 0,
  "arm_B_verdict": {
   "F1": {
-   "pass_runs": 4,
-   "runs": 4,
+   "pass_runs": 10,
+   "runs": 10,
    "pass": true
   },
   "F2": {
-   "pass_runs": 5,
-   "runs": 5,
+   "pass_runs": 10,
+   "runs": 10,
    "pass": true
   },
   "F3": {
-   "pass_runs": 4,
-   "runs": 4,
+   "pass_runs": 10,
+   "runs": 10,
    "pass": true
   },
   "F4": {
-   "pass_runs": 4,
-   "runs": 4,
+   "pass_runs": 10,
+   "runs": 10,
    "pass": true
   },
   "F5": {
-   "pass_runs": 4,
-   "runs": 4,
+   "pass_runs": 10,
+   "runs": 10,
    "pass": true
   },
   "H": {
-   "pass_runs": 4,
-   "runs": 4,
+   "pass_runs": 10,
+   "runs": 10,
    "pass": true
   }
  },

@@ -35,6 +35,9 @@ def main() -> int:
             if only and f"{arm}:{fault}" not in only:
                 continue
             for seed in range(1, cfg["matrix"]["seeds"][arm] + 1):
+                done = os.path.join(HERE, "run", camp, f"{camp}-{arm}-{fault}-s{seed}", "run.json")
+                if os.path.exists(done):
+                    continue          # resume: finished runs are kept, never repeated
                 jobs.append((arm, fault, seed))
     # interleave arms so partial results are balanced
     jobs.sort(key=lambda j: (j[2], j[1], j[0]))
