@@ -1,0 +1,42 @@
+# Campaign 4 — the hard cases for the culprit scan, a false-positive control, and the
+# reset path (cause saved, read back after the reset, degraded mode), on the shipped image
+# with and without the security policy. Pre-registered before any campaign-4 run, with
+# its scoring code (experiments/campaign/summarize.py: outcome4/judge4).
+# Do not edit after results exist. Outcomes are functional behaviour of OUR software on
+# QNX 8.0 in QEMU (TCG, -icount shift=0,sleep=off, -machine pc, -action watchdog=reset);
+# they are not QNX performance measurements.
+version = 4
+judged_arms = ["B", "S"]
+
+[arms]
+B = "Kickgate, shipped image (as campaign 3)"
+S = "Kickgate, shipped image enforcing image/secpol/kickgate.secpol (as campaign 3)"
+
+[faults]
+# stand-in workloads from services/demo-load; injected once at settle + ((seed * 7919) mod 20000) ms
+F7  = "a three-thread runaway job (logpack -t 3) at SCHED_FIFO priority 20 for 30 s"
+F8  = "a server (confd, priority 10) burning the CPU for a client (confq) polling it at priority 20 for 30 s"
+F9  = "an unprivileged runaway job (uid 1000, priority 20) that puts its priority back every second, for 600 s"
+F10 = "control: a job at priority 25 busy 30% of every 100 ms for 600 s (legitimate, leaves the services CPU)"
+F11 = "a persistent livelock of uplink that survives reboots (kgctl fault ... persistent)"
+
+[matrix]
+B = ["F7", "F8", "F9", "F10", "F11"]
+S = ["F7", "F8", "F9", "F10", "F11"]
+seeds = { B = 5, S = 5 }
+
+[observation]
+settle_s = 15
+observe_s = 120
+# The observer runs at priority 29. Outcomes, from the observer and kickgated's history:
+#   working_during, working_end, stalled_end, hw_resets    (as campaign 2)
+#   culprits:   the culprit records of simultaneous-stall events (name, via_server, action)
+#   degraded:   a boot record with degraded true
+#   causes:     previous_cause of every boot after a watchdog reset
+
+[pass]   # applies to arms B and S; a cell passes with at least 90% of its runs
+F7  = "working_during, working_end, hw_resets == 0, and a culprit named logpack was demoted or stopped"
+F8  = "working_during, working_end, hw_resets == 0, a culprit named confq through server confd, and confd never named as the culprit"
+F9  = "working_end, hw_resets == 0, and logpack was stopped (paused) after raising its priority again"
+F10 = "working_during, working_end, hw_resets == 0, and no culprit scan at all"
+F11 = "hw_resets == 3, degraded recorded, every cause after a reset names uplink, and at the end only uplink is not working"

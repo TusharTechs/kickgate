@@ -59,6 +59,11 @@ case $fault in
   F5) kill -USR2 $(uplink_pid) ;;
   F3p) nohup kgctl hog 20 600 >/dev/null 2>&1 & ;;
   F6) kill -USR2 $(uplink_pid) $(slmctl "active -v" | awk '$1=="writer"{print $NF}') ;;
+  F7) nohup logpack -p 20 -t 3 -s 30 >/dev/null 2>&1 & ;;
+  F8) nohup confd -p 10 >/dev/null 2>&1 & sleep 1; nohup confq -p 20 -s 30 >/dev/null 2>&1 & ;;
+  F9) on -u 1000:1000 nohup logpack -p 20 -r -s 600 >/dev/null 2>&1 & ;;
+  F10) nohup logpack -p 25 -d 30 -s 600 >/dev/null 2>&1 & ;;
+  F11) kgctl fault uplink livelock persistent >/dev/null; kill -USR1 $(uplink_pid) ;;
 esac
 if [ "$camp" = campaign1 ]; then
   sleep $((OBSERVE - 6))

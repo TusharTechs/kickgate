@@ -23,7 +23,7 @@ ssh_t --put "$here/tests/target/kg-scenario.sh" /data/kg-scenario.sh >/dev/null
 # campaign1 ran the observer at the shell's priority; later campaigns run it at 30, above
 # the hog (20) and below the supervisors (40), so it can sample work during the fault
 launch=""; [[ $camp != campaign1 ]] && launch="on -p 30"
-[[ $camp == campaign3 ]] && launch="on -p 29"     # below the kernel's -P 30 cap for unprivileged processes
+[[ $camp == campaign3 || $camp == campaign4 ]] && launch="on -p 29"     # below the kernel's -P 30 cap for unprivileged processes
 ssh_t "chmod +x /data/kg-scenario.sh; nohup $launch /data/kg-scenario.sh $arm $fault $seed $camp >/dev/null 2>&1 &" >/dev/null 2>&1
 
 result=timeout
@@ -34,7 +34,7 @@ for i in $(seq 1 900); do
 done
 if [[ $result == reset ]]; then
   # stay with the guest through further resets until the post-reset observation completes
-  for attempt in 1 2 3; do
+  for attempt in 1 2 3 4 5; do       # campaign 4 F11 goes through three resets
     wait_ssh || break
     sleep 3
     ssh_t "nohup $launch /data/kg-scenario.sh post $arm $camp >/dev/null 2>&1 &" >/dev/null 2>&1

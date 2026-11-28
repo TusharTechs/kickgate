@@ -14,8 +14,22 @@ WDT_ACTION=pause SSH_PORT=$port WEB_PORT=$web nohup "$here/scripts/run-qemu.sh" 
 trap 'pkill -f "$run/disk.raw" || true' EXIT
 for _ in $(seq 1 120); do T true >/dev/null 2>&1 && break; sleep 3; done
 sleep 10
-echo "exercising: culprit scan and demotion"
+echo "exercising: the test harness (serial console, observer priority, slmctl)"
+T --put "$here/tests/target/kg-scenario.sh" /data/kg-scenario.sh >/dev/null
+T 'chmod +x /data/kg-scenario.sh; echo secpol-generate > /dev/ser1; on -p 29 slmctl "active -v" >/dev/null; kgctl work >/dev/null'
+echo "exercising: culprit scan and demotion (single thread, three threads, server for a client)"
 T 'nohup kgctl hog 20 12 >/dev/null 2>&1 &'; sleep 20
+T 'nohup logpack -p 20 -t 3 -s 12 >/dev/null 2>&1 &'; sleep 20
+T 'nohup confd -p 10 >/dev/null 2>&1 & sleep 2; nohup confq -p 20 -s 12 >/dev/null 2>&1 &'; sleep 20
+echo "exercising: a culprit that raises its priority again (paused), a busy-but-fair job"
+T 'nohup logpack -p 20 -r -s 20 >/dev/null 2>&1 &'; sleep 30
+T 'slay -s SIGCONT logpack; slay -9 -f logpack confd confq; nohup logpack -p 25 -d 30 -s 10 >/dev/null 2>&1 &'; sleep 14
+echo "exercising: an unprivileged runaway job (uid 1000, priority 20) that raises its priority again"
+T 'on -u 1000:1000 nohup logpack -p 20 -r -s 20 >/dev/null 2>&1 &'; sleep 30
+T 'slay -s SIGCONT logpack; slay -9 -f logpack; true'; sleep 4
+echo "exercising: a refused registration"
+T 'on -u 1000:1000 station-svc -n uplink -w 3000 -i 500 -p 11 -c >/dev/null 2>&1 & sleep 3; slay -9 -f -u 1000 station-svc; true' || true
+sleep 10
 echo "exercising: crash restart, killed watchdog driver"
 T 'kgctl inject uplink crash >/dev/null'; sleep 8
 T 'slay -9 -f qwdtd; true'; sleep 8
