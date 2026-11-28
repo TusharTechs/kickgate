@@ -16,5 +16,5 @@ cp "$here"/image/snippets/*.custom "$work/local/snippets/"
 "$here/tools/sdp-shell.sh" bash -c "cd /work/run/image-kg && mkdir -p output/option_files && \
   echo 'PROC_OPTIONS=\"-P ${KG_NONROOT_MAX_PRIO:-30}\"' > output/option_files/options.kickgate && \
   mkqnximage --type=qemu --arch=x86_64 --noprompt --force \
-  --cpu=1 --ram=2G --hostname=kickgate --ip=dhcp --slm=yes --ssh-ident=/work/run/ssh/id_ed25519.pub $* >/dev/null && \
+  --cpu=1 --ram=2G --hostname=kickgate --ip=dhcp --slm=yes --ssh-ident=/work/run/ssh/id_ed25519.pub --secpol=no --policy=none $* >/dev/null && \
   mkqnximage --build >/dev/null && ls -la output/disk-qemu"
