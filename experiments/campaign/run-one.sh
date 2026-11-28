@@ -8,7 +8,9 @@ camp=$1 arm=$2 fault=$3 seed=$4 port=$5
 id="$camp-$arm-$fault-s$seed"
 rd="$here/run/$camp/$id"
 rm -rf "$rd"; mkdir -p "$rd"
-cp "$here/run/image-kg/output/disk-qemu" "$rd/disk.raw"
+img="$here/run/image-kg/output/disk-qemu"
+[[ $arm == S ]] && img="$here/run/image-secure/disk-qemu"     # campaign 3: security policy enforced
+cp "$img" "$rd/disk.raw"
 export SSH_PORT=$port WEB_PORT=$((port + 6000)) MACHINE=pc ICOUNT=1 WDT_ACTION=reset TRACE=0
 "$here/scripts/run-qemu.sh" "$rd/disk.raw" "$camp/$id" > "$rd/qemu-stdout.txt" 2>&1 &
 ssh_t() { SSH_PORT=$port "$here/scripts/tssh.sh" "$@"; }
@@ -21,6 +23,7 @@ ssh_t --put "$here/tests/target/kg-scenario.sh" /data/kg-scenario.sh >/dev/null
 # campaign1 ran the observer at the shell's priority; later campaigns run it at 30, above
 # the hog (20) and below the supervisors (40), so it can sample work during the fault
 launch=""; [[ $camp != campaign1 ]] && launch="on -p 30"
+[[ $camp == campaign3 ]] && launch="on -p 29"     # below the kernel's -P 30 cap for unprivileged processes
 ssh_t "chmod +x /data/kg-scenario.sh; nohup $launch /data/kg-scenario.sh $arm $fault $seed $camp >/dev/null 2>&1 &" >/dev/null 2>&1
 
 result=timeout

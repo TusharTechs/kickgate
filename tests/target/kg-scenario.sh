@@ -22,7 +22,7 @@ apply_arm() {
   case $1 in
     A)   slmctl "stop kickgated" >/dev/null; nohup hbkick -t 6000 -P 500 -p 10 >/dev/null 2>&1 & ;;
     A40) slmctl "stop kickgated" >/dev/null; nohup hbkick -t 6000 -P 500 -p 40 >/dev/null 2>&1 & ;;
-    B)   : ;;
+    B|S) : ;;
     B0)  slmctl "stop kickgated" >/dev/null; nohup kickgated -c /system/etc/kickgate.conf -p 40 -s 0 >/dev/null 2>&1 & ;;
     C1)  slmctl "stop kickgated" >/dev/null; nohup kickgated -c /system/etc/kickgate.conf -m heartbeat -p 40 >/dev/null 2>&1 & ;;
     C2)  slmctl "stop kickgated" >/dev/null; nohup kickgated -c /system/etc/kickgate.conf -p 9 >/dev/null 2>&1 & ;;

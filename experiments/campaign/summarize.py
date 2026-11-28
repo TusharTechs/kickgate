@@ -101,13 +101,14 @@ def outcome2(rd):
 
 
 def judge2(fault, r):
-    """the pre-registered pass rule for arm B (scenarios/campaign2/thresholds.toml [pass])"""
+    """the pre-registered pass rule for a judged arm (scenarios/<campaign>/thresholds.toml [pass];
+    F4 was added for campaign 3, before its runs)"""
     ok_end = bool(r["working_end"]) and r["hw_resets"] == 0
     if fault in ("H", "F2"):
         return ok_end and r["scans"] == 0
     if fault in ("F3", "F3p"):
         return ok_end and bool(r["working_during"]) and r["demoted_culprit"]
-    if fault == "F6":
+    if fault in ("F6", "F4"):
         return ok_end
     return False
 
@@ -129,14 +130,18 @@ def main2(camp, cfg) -> int:
             "meets_B_rule": sum(1 for r in rs if judge2(fault, r)),
             "incomplete": sum(1 for r in rs if r["working_end"] is None),
         })
-    verdict = {row["fault"]: {"pass_runs": row["meets_B_rule"], "runs": row["runs"],
-                              "pass": row["runs"] > 0 and row["meets_B_rule"] >= 9 * row["runs"] / 10}
-               for row in table if row["arm"] == "B"}
+    judged = cfg.get("judged_arms", ["B"])
+    verdicts = {a: {row["fault"]: {"pass_runs": row["meets_B_rule"], "runs": row["runs"],
+                                   "pass": row["runs"] > 0 and row["meets_B_rule"] >= 9 * row["runs"] / 10}
+                    for row in table if row["arm"] == a} for a in judged}
+    verdict = verdicts.get("B", {})
     false_resets = sum(r["hw_resets"] for r in runs if r["fault"] == "H")
     out = {"campaign": camp,
            "note": "Functional outcomes of Kickgate on QNX 8.0 x86_64 in QEMU (TCG, icount); not QNX performance measurements.",
            "runs": len(runs), "table": table, "arm_B_verdict": verdict,
            "false_resets_in_healthy_runs": false_resets, "per_run": runs}
+    if judged != ["B"]:
+        out["verdicts"] = verdicts
     os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
     json.dump(out, open(os.path.join(HERE, "results", f"{camp}.json"), "w"), indent=1)
 
@@ -151,9 +156,11 @@ def main2(camp, cfg) -> int:
         n = row["runs"]
         lines.append(f"| {row['arm']} | {row['fault']} | {n} | {row['working_during']}/{n} | {row['working_end']}/{n} | "
                      f"{row['hw_reset']}/{n} | {row['with_scan']}/{n} | {row['demoted_culprit']}/{n} |")
-    lines += ["", f"False resets across all healthy (H) runs: **{false_resets}**", "", "Arm B against the pre-registered rules:", ""]
-    for f, v in sorted(verdict.items()):
-        lines.append(f"- {f}: {v['pass_runs']}/{v['runs']} — {'pass' if v['pass'] else 'FAIL'} ({cfg['pass'][f]})")
+    lines += ["", f"False resets across all healthy (H) runs: **{false_resets}**"]
+    for a, vs in verdicts.items():
+        lines += ["", f"Arm {a} against the pre-registered rules:", ""]
+        for f, v in sorted(vs.items()):
+            lines.append(f"- {f}: {v['pass_runs']}/{v['runs']} — {'pass' if v['pass'] else 'FAIL'} ({cfg['pass'][f]})")
     notes = os.path.join(HERE, "scenarios", camp, "disclosures.md")
     if os.path.exists(notes):
         lines += ["", open(notes).read().strip()]

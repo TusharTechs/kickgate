@@ -1,0 +1,49 @@
+# Campaign 3 — the shipped configuration, with and without the security policy.
+# Pre-registered before any campaign-3 run, together with the scoring code
+# (experiments/campaign/summarize.py: judge2, with the F4 rule added for this campaign).
+# Do not edit after results exist. Outcomes are functional behaviour of OUR software on
+# QNX 8.0 in QEMU (TCG, -icount shift=0,sleep=off, -machine pc, -action watchdog=reset);
+# they are not QNX performance measurements.
+version = 2
+judged_arms = ["B", "S"]
+
+[station]
+services = ["sampler", "uplink", "writer"]   # station-svc as uid 1000, SCHED_FIFO 12/11/10
+windows_ms = { sampler = 2000, uplink = 3000, writer = 3000 }
+watchdog_timeout_ms = 6000
+kickgated = "priority 40, period 500 ms, grace 3000 ms, 2 service restarts before group, culprit scan on"
+image = "procnto -P 30 (unprivileged processes below priority 30); kgwebd running (priority 5, uid 1000)"
+
+[arms]
+B = "Kickgate, shipped image: services unprivileged, kernel priority cap, telemetry running"
+S = "Kickgate, shipped image enforcing the QNX security policy (image/secpol/kickgate.secpol, secure mode)"
+
+[faults]
+# injected once, at settle + ((seed * 7919) mod 20000) ms of guest time
+H   = "none (healthy control)"
+F2  = "transient livelock of uplink alone (SIGUSR1)"
+F3  = "runaway job: a SCHED_FIFO priority-20 CPU hog for 30 s, started by root"
+F3p = "persistent runaway job: the same hog for 600 s"
+F4  = "watchdog driver death: SIGKILL to qwdtd (slm restarts it)"
+F6  = "two services wedge at once with no hog (SIGUSR2 to uplink and writer)"
+
+[matrix]
+B = ["H", "F2", "F3", "F3p", "F4", "F6"]
+S = ["H", "F2", "F3", "F3p", "F4", "F6"]
+seeds = { B = 5, S = 5 }
+
+[observation]
+settle_s = 15
+observe_s = 120
+# The guest observer runs at priority 29 (the highest an unprivileged process may use
+# under -P 30), above the hog (20). Outcomes as in campaign 2:
+#   working_during, working_end, hw_resets, demoted_culprit, scans
+
+[pass]   # applies to arms B and S; a cell passes with at least 90% of its runs
+H   = "working_end, hw_resets == 0 and scans == 0"
+F2  = "working_end, hw_resets == 0 and scans == 0"
+F3  = "working_during, working_end, hw_resets == 0 and demoted_culprit"
+F3p = "working_during, working_end, hw_resets == 0 and demoted_culprit"
+F4  = "working_end and hw_resets == 0"
+F6  = "working_end and hw_resets == 0"
+false_resets_total_healthy = "0 across all H runs"
