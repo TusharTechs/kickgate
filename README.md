@@ -141,9 +141,11 @@ On Apple silicon the SDP host tools run in an x86_64 Linux container (`tools/sdp
 - Everything here runs in QEMU. Nothing is claimed about hard real-time behaviour on hardware or about physical safety.
 - The Intel 6300ESB exists here only as QEMU's model. Other watchdogs (Intel TCO, the Raspberry Pi 5 PM watchdog) fit the same backend interface but are **untested**.
 - A program running **above** kickgated's priority (40) can starve kickgated itself; the hardware watchdog then still resets the machine, but no cause is saved. The image starts procnto with `-P 30`, its option that caps the priority unprivileged processes may use, so only root processes (and, under the security policy, only types granted it) can be configured that high.
-- The culprit scan lowers the priority of the thread that used the CPU most. It does not stop the program, and it does not resolve priority inversion on a mutex; QNX mutexes provide priority inheritance for that.
+- The culprit scan lowers the priority of the culprit process (or pauses one that raises it again); it does not kill anything, and an operator decides what happens next. It does not resolve priority inversion on a mutex; QNX mutexes provide priority inheritance for that.
 - The station services and kgwebd run as an unprivileged user; qwdtd and kickgated run as root. `tools/build-image.sh secure` enforces a QNX security policy (`image/secpol/`) in which each runs under its own type with only the privileges it used. The campaigns ran without the policy.
 - The watchdog backend issues PCI configuration cycles through ports 0xCF8/0xCFC and is safe only on one CPU (`lib/qwdt/PROVENANCE.md`).
+- `kgwebd` is read-only but unauthenticated, and in the demo it listens on all interfaces with CORS on. It shows service names, pids and process names. On a real station, bind it (`-a`) to a management network.
+- The culprit scan samples for 200 ms, and acts only if one process used at least half of that interval above the services' priority. A slow leak of CPU that never reaches that share is left to the restart ladder.
 - The oracle's behavioural signals come from QEMU's model; its frozen broken-driver suite makes it partially independent of the driver author, not of the emulator.
 
 ## Licence

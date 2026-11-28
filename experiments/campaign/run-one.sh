@@ -23,9 +23,9 @@ ssh_t --put "$here/tests/target/kg-scenario.sh" /data/kg-scenario.sh >/dev/null
 # campaign1 ran the observer at the shell's priority; later campaigns run it at 30, above
 # the hog (20) and below the supervisors (40), so it can sample work during the fault
 launch=""; [[ $camp != campaign1 ]] && launch="on -p 30"
-[[ $camp == campaign3 || $camp == campaign4 ]] && launch="on -p 29"     # below the kernel's -P 30 cap for unprivileged processes
+[[ $camp == campaign3 || $camp == campaign4 || $camp == pilot3 || $camp == pilot4 ]] && launch="on -p 29"     # below the kernel's -P 30 cap for unprivileged processes
 # launch the scenario; if its first line does not reach the serial console within 30 s,
-# launch it again (a launch right after boot was seen to be lost on the secure image)
+# launch it again, and record each retry in harness.txt
 for try in 1 2 3; do
   ssh_t "chmod +x /data/kg-scenario.sh; nohup $launch /data/kg-scenario.sh $arm $fault $seed $camp >/dev/null 2>&1 &" >/dev/null 2>&1
   for i in $(seq 1 30); do grep -q "kg-scenario: start" "$rd/serial.log" 2>/dev/null && break 2; sleep 1; done
