@@ -1,4 +1,7 @@
-<!-- Kickgate components (mkqnximage local/snippets/slm.custom) -->
+<!-- Kickgate components (mkqnximage local/snippets/slm.custom).
+     SLMTYPE_P gives each component its security-policy type when the image is built with
+     a security policy (image/secpol/kickgate.secpol); without one it expands to nothing.
+     The station services never need root and always run as an unprivileged user. -->
 
   <!-- watchdog resource manager: restartable; adopts a running hardware timer -->
   <SLM:component name="qwdtd">
@@ -6,6 +9,7 @@
     <SLM:depend state="stateless">root-fs</SLM:depend>
     <SLM:command>/system/bin/qwdtd</SLM:command>
     <SLM:args>-b i6300esb -p 50</SLM:args>
+    SLMTYPE_P(kg_qwdtd_t)
     <SLM:waitfor wait="pathname">/dev/watchdog0</SLM:waitfor>
   </SLM:component>
 
@@ -15,6 +19,7 @@
     <SLM:depend state="stateless">root-fs</SLM:depend>
     <SLM:command>/system/bin/kickgated</SLM:command>
     <SLM:args>-c /system/etc/kickgate.conf -p 40</SLM:args>
+    SLMTYPE_P(kg_kickgated_t)
     <SLM:waitfor wait="pathname">/dev/kickgate</SLM:waitfor>
   </SLM:component>
 
@@ -25,6 +30,7 @@
     <SLM:depend state="stateless">kickgated</SLM:depend>
     <SLM:command>/system/bin/kgwebd</SLM:command>
     <SLM:args>-p 8177 -P 5 -u qnxuser -C</SLM:args>
+    SLMTYPE_P(kg_kgwebd_t)
   </SLM:component>
 
   <!-- demo remote-station services (libkgate clients) -->
@@ -32,16 +38,22 @@
     <SLM:depend state="stateless">root-fs</SLM:depend>
     <SLM:command>/system/bin/station-svc</SLM:command>
     <SLM:args>-n sampler -w 2000 -i 100 -p 12 -c</SLM:args>
+    <SLM:user>1000:1000</SLM:user>
+    SLMTYPE_P(kg_station_t)
   </SLM:component>
 
   <SLM:component name="uplink">
     <SLM:depend state="stateless">root-fs</SLM:depend>
     <SLM:command>/system/bin/station-svc</SLM:command>
     <SLM:args>-n uplink -w 3000 -i 500 -p 11 -c</SLM:args>
+    <SLM:user>1000:1000</SLM:user>
+    SLMTYPE_P(kg_station_t)
   </SLM:component>
 
   <SLM:component name="writer">
     <SLM:depend state="stateless">root-fs</SLM:depend>
     <SLM:command>/system/bin/station-svc</SLM:command>
     <SLM:args>-n writer -w 3000 -i 250 -p 10 -c</SLM:args>
+    <SLM:user>1000:1000</SLM:user>
+    SLMTYPE_P(kg_station_t)
   </SLM:component>

@@ -367,7 +367,7 @@ static void test_scan_disabled_by_default(void)
     kg_state_t st; kg_policy_t p = policy(KG_MODE_PROGRESS, 0);
     kg_init(&st, &p, 0);
     for (int i = 0; i < 3; i++) {
-        char nm[8]; snprintf(nm, sizeof nm, "s%d", i);
+        char nm[16]; snprintf(nm, sizeof nm, "s%d", i);
         kg_add_service(&st, nm, 2000, 1, NULL, "g");
         kg_on_register(&st, nm, 2000, 1, 100 + i, 0);
     }
