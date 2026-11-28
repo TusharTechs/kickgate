@@ -26,7 +26,7 @@ def main() -> int:
            "",
            "Functional outcomes of Kickgate on QNX OS 8.0 x86_64 in QEMU (TCG with `-icount`). Thresholds were committed "
            "before every run (`scenarios/`). These are not QNX performance measurements and nothing is compared with any "
-           "other operating system. Full tables: `docs/results-*.md`; every run can be replayed with `replay/show.sh`.", ""]
+           "other operating system. Full tables: `docs/results-*.md`; every run can be replayed in the Kickgate Console (`console/open.sh`).", ""]
     if c:
         rows = {(r["arm"], r["fault"]): r for r in c["table"]}
         out += [f"### Campaign 1: {c['runs']} runs, one fault injected into a live station per run", "",

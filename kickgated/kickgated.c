@@ -474,18 +474,19 @@ static int io_close_ocb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb
 static int render_status(char *buf, size_t cap)
 {
     uint64_t t = now_ms();
-    int n = snprintf(buf, cap, "{\"boot\":%u,\"mode\":\"%s\",\"degraded\":%s,\"kicking\":%s,\"kicks\":%" PRIu64
+    int n = snprintf(buf, cap, "{\"boot\":%u,\"priority\":%d,\"mode\":\"%s\",\"degraded\":%s,\"kicking\":%s,\"kicks\":%" PRIu64
                      ",\"kick_failures\":%" PRIu64 ",\"consecutive_watchdog_resets\":%u,\"services\":[",
-                     boot_no, opt.mode == KG_MODE_HEARTBEAT ? "heartbeat" : "progress",
+                     boot_no, opt.prio, opt.mode == KG_MODE_HEARTBEAT ? "heartbeat" : "progress",
                      st.policy.degraded ? "true" : "false", st.stop_kicking ? "false" : "true",
                      kicks, kick_failures, consec_wd_resets);
     for (int i = 0; i < st.nsvc && n > 0 && (size_t)n < cap; i++) {
         const kg_svc_t *s = &st.svc[i];
         uint64_t last = opt.mode == KG_MODE_HEARTBEAT ? s->last_heartbeat_ms : s->last_progress_ms;
         n += snprintf(buf + n, cap - (size_t)n,
-                      "%s{\"name\":\"%s\",\"pid\":%d,\"connected\":%s,\"critical\":%s,\"window_ms\":%u,"
+                      "%s{\"name\":\"%s\",\"pid\":%d,\"priority\":%d,\"connected\":%s,\"critical\":%s,\"window_ms\":%u,"
                       "\"since_progress_ms\":%" PRIu64 ",\"work\":%" PRIu64 ",\"rung\":\"%s\",\"incidents\":%u}",
-                      i ? "," : "", s->name, s->pid, s->connected ? "true" : "false", s->critical ? "true" : "false",
+                      i ? "," : "", s->name, s->pid, s->pid > 0 ? kg_min_priority((const pid_t *)&(pid_t){ (pid_t)s->pid }, 1) : 0,
+                      s->connected ? "true" : "false", s->critical ? "true" : "false",
                       s->window_ms, t > last ? t - last : 0, s->work, kg_rung_name(s->rung), s->incidents);
     }
     char cul[256];

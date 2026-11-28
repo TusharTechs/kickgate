@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kickgate Console</title>
+<meta name="description" content="Operator console for Kickgate, the progress-gated watchdog supervisor for QNX OS 8.0: live stations, recorded incidents and evidence.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="15" class="mark-bg"/>
+      <rect x="15" y="13" width="7.5" height="38" rx="3.75" class="mark-fg"/>
+      <path d="M26.5 35 L46 50.5" class="mark-leg"/>
+      <path d="M26.5 32 H32 V25.5 H38.5 V19 H42.5" class="mark-steps"/>
+      <circle cx="48.5" cy="17" r="5" class="mark-kick"/>
+    </svg>
+    <span class="wordmark">Kickgate</span>
+    <span class="tag">Console</span>
+  </div>
+  <nav class="modes" aria-label="Views">
+    <button type="button" data-mode="live" aria-pressed="false">Live</button>
+    <button type="button" data-mode="replay" aria-pressed="false">Recorded incidents</button>
+    <button type="button" data-mode="evidence" aria-pressed="false">Evidence</button>
+  </nav>
+  <button type="button" class="icon-btn" id="theme" aria-label="Switch colour theme" title="Switch colour theme">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+  </button>
+</header>
+
+<main id="main" tabindex="-1">
+  <!-- LIVE -->
+  <section id="view-live" class="view" hidden aria-labelledby="live-h">
+    <h1 id="live-h" class="sr-only">Live stations</h1>
+    <div class="layout">
+      <aside class="fleet" aria-label="Stations">
+        <div class="fleet-head">
+          <h2>Stations</h2>
+          <span class="muted small" id="fleet-count"></span>
+        </div>
+        <ul class="fleet-list" id="fleet-list"></ul>
+        <form class="add" id="add-form">
+          <label for="add-url" class="small muted">Add a station (kgwebd address)</label>
+          <div class="row">
+            <input id="add-url" type="url" placeholder="http://127.0.0.1:8177" required>
+            <button type="submit">Add</button>
+          </div>
+        </form>
+      </aside>
+      <div class="station" id="live-station" aria-live="off"></div>
+    </div>
+  </section>
+
+  <!-- REPLAY -->
+  <section id="view-replay" class="view" hidden aria-labelledby="replay-h">
+    <div class="replay-head">
+      <div>
+        <h1 id="replay-h">Recorded incidents</h1>
+        <p class="muted">Real runs of Kickgate on QNX OS 8.0 in QEMU, replayed from their own records. Steps keep the recorded order, not time scale.</p>
+      </div>
+      <div class="pickers">
+        <label>Campaign <select id="pick-campaign"></select></label>
+        <label>Fault <select id="pick-fault"></select></label>
+        <div class="seg" role="group" aria-label="Layout">
+          <button type="button" data-layout="compare" aria-pressed="true">Compare supervisors</button>
+          <button type="button" data-layout="single" aria-pressed="false">One run</button>
+        </div>
+        <label id="pick-arm-wrap" hidden>Supervisor <select id="pick-arm"></select></label>
+      </div>
+    </div>
+    <div class="transport" role="group" aria-label="Playback">
+      <button type="button" class="icon-btn" id="t-first" aria-label="First step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6l-9 6 9 6z"/></svg></button>
+      <button type="button" class="icon-btn" id="t-prev" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button type="button" class="play" id="t-play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true" class="i-play"><path d="M8 5l11 7-11 7z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="i-pause"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="icon-btn" id="t-next" aria-label="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <input type="range" id="t-scrub" min="0" max="0" value="0" aria-label="Step">
+      <span class="small muted step-count" id="t-count"></span>
+      <label class="small">Speed <select id="t-speed"><option value="2200">0.5×</option><option value="1300" selected>1×</option><option value="650">2×</option></select></label>
+    </div>
+    <p class="caption" id="caption" aria-live="polite"></p>
+    <div id="replay-stage"></div>
+  </section>
+
+  <!-- EVIDENCE -->
+  <section id="view-evidence" class="view" hidden aria-labelledby="ev-h">
+    <h1 id="ev-h">Evidence</h1>
+    <p class="muted">Functional outcomes of this software on QNX OS 8.0 x86_64 in QEMU. Thresholds and scoring code were committed before every campaign. These are not QNX performance measurements.</p>
+    <div id="evidence"></div>
+  </section>
+</main>
+
+<footer class="foot small muted">
+  <span>Kickgate · Apache-2.0 · works offline: everything recorded comes from <code>data.js</code> beside this page.</span>
+  <span id="foot-note"></span>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -171,7 +171,10 @@ static void serve(int fd)
         break;
     case R_STATUS: {
         int have = read_status(st, sizeof st) == 0 && st[0] == '{';
-        fprintf(o, "{\"station\":\"%s\",\"kickgated\":%s}\n", station, have ? st : "null");
+        const char *cp = have ? strstr(st, "\"culprit\":{") : NULL;
+        long cpid = cp != NULL ? kgr_jnum(cp, "pid", 0) : 0;
+        fprintf(o, "{\"station\":\"%s\",\"culprit_alive\":%s,\"kickgated\":%s}\n", station,
+                cpid > 0 ? (alive(cpid) ? "true" : "false") : "null", have ? st : "null");
         break;
     }
     case R_WHY:

@@ -2,7 +2,7 @@
 """Build the credential-free replay bundle from campaign run directories.
 
     make-replay.py <campaign> [<campaign> ...] [--seed N]
-        -> replay/data.json and replay/data.js (the same data, loadable from file://)
+        -> console/data.json and console/data.js (the same data, loadable from file://)
 
 For each campaign and each arm x fault it keeps one run (the given seed, default 1),
 and only what our own software produced: kickgated's history, the guest scenario's
@@ -72,7 +72,7 @@ def main() -> int:
             for k in ("runs", "per_run", "pause_runs"):
                 d.pop(k, None)
             data[extra.replace("-", "_")] = d
-    out = os.path.join(HERE, "replay")
+    out = os.path.join(HERE, "console")
     os.makedirs(out, exist_ok=True)
     text = json.dumps(data, indent=1)
     open(os.path.join(out, "data.json"), "w").write(text + "\n")
