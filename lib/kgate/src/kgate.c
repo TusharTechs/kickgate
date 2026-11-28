@@ -5,6 +5,12 @@
  * re-registers transparently on the next call.
  * Calls are serialised with one mutex, so threads may share handles.
  *
+ * Progress is coalesced: a service may call kg_progress() for every unit of work, but
+ * at most one message per quarter of its window reaches kickgated (the first report,
+ * and any report after a quiet quarter-window, go at once). Supervision only needs to
+ * know that the counter advanced within the window, and the service is not made to
+ * wait on the supervisor for every unit of work.
+ *
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <devctl.h>
@@ -12,6 +18,7 @@
 #include <fcntl.h>
 #include <pthread.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "kgate/kgate.h"
@@ -21,6 +28,7 @@
 static struct {
     int used, fd;
     struct kg_register_msg reg;
+    uint64_t last_sent_ms;
 } H[KG_MAX_HANDLES];
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -41,6 +49,7 @@ int kg_register(const char *name, uint32_t window_ms, uint32_t flags)
         if (H[h].used) continue;
         H[h].used = 1;
         H[h].fd = -1;
+        H[h].last_sent_ms = 0;
         memset(&H[h].reg, 0, sizeof H[h].reg);
         strncpy(H[h].reg.name, name, KG_NAME_MAX - 1);
         H[h].reg.window_ms = window_ms;
@@ -78,10 +87,22 @@ static int send(int h, int cmd, void *data, size_t n)
     return r;
 }
 
+static uint64_t mono_ms(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u;
+}
+
 int kg_progress(int h, uint64_t work)
 {
+    if (h < 0 || h >= KG_MAX_HANDLES || !H[h].used) { errno = EBADF; return -1; }
+    uint64_t now = mono_ms(), every = H[h].reg.window_ms / 4u;
+    if (H[h].last_sent_ms != 0 && H[h].fd >= 0 && now - H[h].last_sent_ms < every) return 0;   /* coalesced */
     struct kg_progress_msg m = { .work = work };
-    return send(h, DCMD_KG_PROGRESS, &m, sizeof m);
+    int r = send(h, DCMD_KG_PROGRESS, &m, sizeof m);
+    if (r == 0) H[h].last_sent_ms = now;
+    return r;
 }
 
 int kg_heartbeat(int h) { return send(h, DCMD_KG_HEARTBEAT, NULL, 0); }

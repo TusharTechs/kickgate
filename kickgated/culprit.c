@@ -1,5 +1,6 @@
 /*
- * Culprit scan (see culprit.h). QNX /proc interface: DCMD_PROC_INFO, DCMD_PROC_TIDSTATUS.
+ * Culprit scan (see culprit.h). QNX /proc interface: DCMD_PROC_TIDSTATUS,
+ * DCMD_PROC_MAPDEBUG_BASE; SchedSet to lower a thread of another process.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include "culprit.h"
@@ -15,12 +16,15 @@
 #include <string.h>
 #include <sys/neutrino.h>
 #include <sys/procfs.h>
+#include <sys/states.h>
 #include <time.h>
 #include <unistd.h>
 
 #define MAX_THREADS 1024
 
-typedef struct { pid_t pid; int tid; int prio; int policy; uint64_t sutime; } sample_t;
+typedef struct {
+    pid_t pid; int tid; int prio; int real_prio; int policy; int state; pid_t blocked_pid; uint64_t sutime;
+} sample_t;
 
 static int open_proc(pid_t pid)
 {
@@ -73,17 +77,12 @@ static void snap_cb(const procfs_status *ts, void *arg)
     struct snap *sp = arg;
     if (sp->n >= MAX_THREADS) return;
     sample_t *x = &sp->s[sp->n++];
-    x->pid = ts->pid; x->tid = (int)ts->tid; x->prio = ts->priority; x->policy = ts->policy; x->sutime = ts->sutime;
+    x->pid = ts->pid; x->tid = (int)ts->tid; x->prio = ts->priority; x->real_prio = ts->real_priority;
+    x->policy = ts->policy; x->state = ts->state; x->sutime = ts->sutime;
+    x->blocked_pid = ts->state == STATE_REPLY ? ts->blocked.connect.pid : 0;
 }
 
-static int excluded(pid_t pid, const pid_t *ex, int nex)
-{
-    if (pid <= 1 || pid == getpid()) return 1;      /* kernel/idle threads, ourselves */
-    for (int i = 0; i < nex; i++) if (ex[i] == pid) return 1;
-    return 0;
-}
-
-static int snapshot(sample_t *s, const pid_t *ex, int nex)
+static int snapshot(sample_t *s)
 {
     DIR *d = opendir("/proc");
     if (d == NULL) return -1;
@@ -91,7 +90,7 @@ static int snapshot(sample_t *s, const pid_t *ex, int nex)
     for (struct dirent *e; (e = readdir(d)) != NULL;) {
         char *end;
         long pid = strtol(e->d_name, &end, 10);
-        if (*end != '\0' || pid <= 0 || excluded((pid_t)pid, ex, nex)) continue;
+        if (*end != '\0' || pid <= 1 || pid == getpid()) continue;   /* kernel/idle, ourselves */
         each_thread((pid_t)pid, snap_cb, &sp);
     }
     closedir(d);
@@ -119,47 +118,119 @@ static void exe_name(pid_t pid, char *out, size_t cap)
     close(fd);
 }
 
-int kg_find_culprit(int min_priority, const pid_t *exclude, int nexclude, uint32_t sample_ms, kg_culprit_t *out)
+int kg_name_matches(const char *pattern, const char *name)
+{
+    size_t pl = strlen(pattern);
+    if (pl > 0 && pattern[pl - 1] == '*') return strncmp(pattern, name, pl - 1) == 0;
+    return strcmp(pattern, name) == 0;
+}
+
+static int is_protected(const char *name, const char *const *protect, int n)
+{
+    for (int i = 0; i < n; i++) if (protect[i] != NULL && kg_name_matches(protect[i], name)) return 1;
+    return 0;
+}
+
+int kg_find_culprit(int min_priority, const char *const *protect, int nprotect, uint32_t sample_ms, kg_culprit_t *out)
 {
     static sample_t a[MAX_THREADS], b[MAX_THREADS];
+    static uint64_t ran[MAX_THREADS];
     uint64_t t0 = mono_ns();
-    int na = snapshot(a, exclude, nexclude);
+    int na = snapshot(a);
     if (na < 0) return -1;
     struct timespec ts = { (time_t)(sample_ms / 1000u), (long)(sample_ms % 1000u) * 1000000L };
     nanosleep(&ts, NULL);
-    int nb = snapshot(b, exclude, nexclude);
+    int nb = snapshot(b);
     uint64_t window = mono_ns() - t0;
     if (nb < 0) return -1;
 
-    int best = -1;
-    uint64_t best_ran = 0;
+    /* running time of each thread that is at or above the services' priority */
     for (int j = 0; j < nb; j++) {
+        ran[j] = 0;
         if (b[j].prio < min_priority) continue;
         for (int i = 0; i < na; i++) {
             if (a[i].pid != b[j].pid || a[i].tid != b[j].tid) continue;
-            uint64_t ran = b[j].sutime > a[i].sutime ? b[j].sutime - a[i].sutime : 0;
-            if (ran > best_ran) { best_ran = ran; best = j; }
+            ran[j] = b[j].sutime > a[i].sutime ? b[j].sutime - a[i].sutime : 0;
             break;
         }
     }
-    if (best < 0 || best_ran * 2u < window) return 0;
-    memset(out, 0, sizeof *out);
-    out->pid = b[best].pid;
-    out->tid = b[best].tid;
-    out->priority = b[best].prio;
-    out->policy = b[best].policy;
-    out->ran_ns = best_ran;
-    out->window_ns = window;
-    exe_name(out->pid, out->name, sizeof out->name);
-    return 1;
+    /* candidate processes by total running time, most first; skip protected ones */
+    pid_t tried[8];
+    int ntried = 0;
+    for (int round = 0; round < 8; round++) {
+        pid_t best = 0;
+        uint64_t best_total = 0;
+        for (int j = 0; j < nb; j++) {
+            if (ran[j] == 0) continue;
+            int skip = 0;
+            for (int k = 0; k < ntried; k++) if (tried[k] == b[j].pid) skip = 1;
+            if (skip) continue;
+            uint64_t total = 0;
+            for (int k = 0; k < nb; k++) if (b[k].pid == b[j].pid) total += ran[k];
+            if (total > best_total) { best_total = total; best = b[j].pid; }
+        }
+        if (best == 0 || best_total * 2u < window) return 0;
+        tried[ntried++] = best;
+
+        /* the thread of that process that ran most */
+        int top = -1;
+        for (int j = 0; j < nb; j++) if (b[j].pid == best && (top < 0 || ran[j] > ran[top])) top = j;
+
+        memset(out, 0, sizeof *out);
+        out->ran_ns = best_total;
+        out->window_ns = window;
+        pid_t who = best;
+        int who_tid = b[top].tid;
+        /* A server thread runs each request at its client's priority (QNX priority
+         * inheritance on MsgReceive). If a client is REPLY-blocked on this process at the
+         * priority the hot thread runs at, the server is working for that client. */
+        {
+            int client = -1;
+            for (int j = 0; j < nb; j++)
+                if (b[j].state == STATE_REPLY && b[j].blocked_pid == best && b[j].pid != best && b[j].prio == b[top].prio &&
+                    (client < 0 || b[j].prio > b[client].prio)) client = j;
+            if (client >= 0) {
+                out->via_pid = best;
+                exe_name(best, out->via_name, sizeof out->via_name);
+                who = b[client].pid;
+                who_tid = b[client].tid;
+            }
+        }
+        exe_name(who, out->name, sizeof out->name);
+        if (is_protected(out->name, protect, nprotect)) continue;   /* e.g. a system server */
+
+        out->pid = who;
+        out->tid = who_tid;
+        for (int j = 0; j < nb; j++) {
+            if (b[j].pid != who) continue;
+            if (b[j].tid == who_tid) { out->priority = b[j].prio; out->policy = b[j].policy; }
+            /* every thread of the culprit at or above the services' priority, whether or
+             * not it ran in the window: with SCHED_FIFO on one CPU, threads of equal
+             * priority take turns, and lowering only the one seen running hands the CPU
+             * to the next */
+            int take = b[j].tid == who_tid || b[j].prio >= min_priority;
+            if (take && out->ntids < KG_CULPRIT_MAX_TIDS) {
+                out->tids[out->ntids] = b[j].tid;
+                out->policies[out->ntids] = b[j].policy;
+                out->ntids++;
+            }
+        }
+        if (out->ntids == 0) { out->tids[0] = who_tid; out->policies[0] = out->policy; out->ntids = 1; }
+        return 1;
+    }
+    return 0;
 }
 
 int kg_demote(kg_culprit_t *c, int priority)
 {
-    struct sched_param sp;
-    memset(&sp, 0, sizeof sp);
-    sp.sched_priority = priority;
-    if (SchedSet(c->pid, c->tid, c->policy, &sp) == -1) return -1;
+    int lowered = 0;
+    for (int i = 0; i < c->ntids; i++) {
+        struct sched_param sp;
+        memset(&sp, 0, sizeof sp);
+        sp.sched_priority = priority;
+        if (SchedSet(c->pid, c->tids[i], c->policies[i], &sp) != -1) lowered++;
+    }
+    if (lowered == 0) return -1;
     c->demoted_to = priority;
     return 0;
 }

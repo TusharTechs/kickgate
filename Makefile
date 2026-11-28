@@ -15,7 +15,8 @@ AR      := nto$(ARCH)-ar
 QWDT_SRC  := lib/qwdt/src/backend_i6300esb.c lib/qwdt/src/backend_soft.c lib/qwdt/src/qwdt_registry.c lib/qwdt/src/qwdt_client.c
 KGATE_SRC := lib/kgate/src/kgate.c lib/kgate/src/kgreport.c
 
-BINS := $(OUT)/qwdtd $(OUT)/wdtctl $(OUT)/kickgated $(OUT)/kgctl $(OUT)/station-svc $(OUT)/hbkick $(OUT)/kgwebd
+BINS := $(OUT)/qwdtd $(OUT)/wdtctl $(OUT)/kickgated $(OUT)/kgctl $(OUT)/station-svc $(OUT)/hbkick $(OUT)/kgwebd \
+        $(OUT)/logpack $(OUT)/confd $(OUT)/confq
 
 all: $(BINS)
 
@@ -31,6 +32,14 @@ $(OUT)/libkgate.a: $(KGATE_SRC) lib/kgate/include/kgate/kgate.h lib/kgate/includ
 	rm -f $@ $(OUT)/kgate*.o
 	for f in $(KGATE_SRC); do $(CC) $(CFLAGS) -c $$f -o $(OUT)/kgate_$$(basename $$f .c).o || exit 1; done
 	$(AR) rcs $@ $(OUT)/kgate_*.o
+
+# demo workloads for testing the culprit scan (they do nothing useful)
+$(OUT)/logpack: services/demo-load/logpack.c | $(OUT)
+	$(CC) $(CFLAGS) -o $@ $<
+$(OUT)/confd: services/demo-load/confd.c | $(OUT)
+	$(CC) $(CFLAGS) -o $@ $<
+$(OUT)/confq: services/demo-load/confq.c | $(OUT)
+	$(CC) $(CFLAGS) -o $@ $<
 
 $(OUT)/kgwebd: services/kgwebd/kgwebd.c $(OUT)/libkgate.a
 	$(CC) $(CFLAGS) -o $@ $< $(OUT)/libkgate.a -lsocket

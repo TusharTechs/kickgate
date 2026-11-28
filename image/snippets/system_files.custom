@@ -8,4 +8,7 @@
 [uid=0 gid=0 perms=0755] bin/station-svc=/work/out/x86_64/station-svc
 [uid=0 gid=0 perms=0755] bin/hbkick=/work/out/x86_64/hbkick
 [uid=0 gid=0 perms=0755] bin/kgwebd=/work/out/x86_64/kgwebd
+[uid=0 gid=0 perms=0755] bin/logpack=/work/out/x86_64/logpack
+[uid=0 gid=0 perms=0755] bin/confd=/work/out/x86_64/confd
+[uid=0 gid=0 perms=0755] bin/confq=/work/out/x86_64/confq
 [uid=0 gid=0 perms=0644] etc/kickgate.conf=/work/image/kickgate.conf

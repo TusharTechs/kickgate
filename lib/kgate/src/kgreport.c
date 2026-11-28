@@ -155,7 +155,18 @@ void kgr_why(FILE *o, const char *st, char *const *lines, int n, int (*alive)(lo
             kgr_jstr(l, "action", act, sizeof act);
             const char *cp = strstr(l, "\"culprit\":{");
             if (cp != NULL) kgr_jstr(cp, "name", nm, sizeof nm);
-            if (strcmp(act, "demoted") == 0 && cp != NULL)
+            char via[64] = "";
+            const char *vp = cp != NULL ? strstr(cp, "\"via_server\":{") : NULL;
+            if (vp != NULL) kgr_jstr(vp, "name", via, sizeof via);
+            if (strcmp(act, "stopped") == 0 && cp != NULL)
+                fprintf(o, "- %s stopped doing work at the same time. %s (pid %ld) was taking the CPU again after\n"
+                       "  Kickgate had lowered it once, so Kickgate paused it (SIGSTOP; resume with kill -CONT %ld).\n",
+                       who, nm, kgr_jnum(cp, "pid", 0), kgr_jnum(cp, "pid", 0));
+            else if (strcmp(act, "demoted") == 0 && cp != NULL && via[0])
+                fprintf(o, "- %s stopped doing work at the same time. The server %s was taking the CPU on behalf of\n"
+                       "  %s (pid %ld, priority %ld); Kickgate lowered that client to priority %ld, not the server.\n",
+                       who, via, nm, kgr_jnum(cp, "pid", 0), kgr_jnum(cp, "priority", 0), kgr_jnum(cp, "demoted_to", 0));
+            else if (strcmp(act, "demoted") == 0 && cp != NULL)
                 fprintf(o, "- %s stopped doing work at the same time. %s (pid %ld) was taking the CPU at\n"
                        "  priority %ld, above them; Kickgate lowered it to priority %ld instead of restarting anything.\n",
                        who, nm, kgr_jnum(cp, "pid", 0), kgr_jnum(cp, "priority", 0), kgr_jnum(cp, "demoted_to", 0));

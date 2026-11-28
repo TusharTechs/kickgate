@@ -55,14 +55,14 @@
 static struct {
     const char *config, *wdt_path, *dir;
     kg_mode_t mode;
-    int prio, verbose, demote_prio;
+    int prio, verbose, demote_prio, stop_repeat;
     uint32_t starve_min, scan_ms;
     uint32_t period_ms, hw_timeout_ms, grace_ms, svc_restarts, boot_loop_limit, stable_ms;
 } opt = {
     .config = "/system/etc/kickgate.conf", .wdt_path = "/dev/watchdog0", .dir = "/data/kickgate",
     .mode = KG_MODE_PROGRESS, .prio = 40, .period_ms = 500, .hw_timeout_ms = 6000,
     .grace_ms = 3000, .svc_restarts = 2, .boot_loop_limit = 3, .stable_ms = 60000,
-    .starve_min = 2, .demote_prio = 1, .scan_ms = 200,
+    .starve_min = 2, .demote_prio = 1, .scan_ms = 200, .stop_repeat = 1,
 };
 
 static kg_state_t st;
@@ -75,6 +75,15 @@ static int stable_written;
 static uint64_t kicks, kick_failures;
 static char path_cause[200], path_boot[200], path_hist[200];
 static kg_culprit_t culprit;          /* last culprit found this boot (pid 0: none) */
+static int svc_uid[KG_MAX_SVCS];      /* config user=: the uid a service must register from (-1: any) */
+#define MAX_PROTECT 24
+static char protect_buf[MAX_PROTECT][48];
+static const char *protect[MAX_PROTECT];
+static int nprotect;
+/* The tick thread (priority 40) and the resource-manager thread (client priority) share
+ * the state below; the mutex uses priority inheritance, so a low-priority client holding
+ * it is raised instead of delaying a kick. */
+static pthread_mutex_t lock;
 
 /* ------------------------------------------------------------------ utils */
 
@@ -133,8 +142,15 @@ static void trim(char *s)
 
 /* service <name> window=<ms> critical=<0|1> [component=<slm>] [group=<g>]
  * group <g> <comp> [<comp>...] */
+/* never chosen as a CPU culprit, in addition to the config's "protect" lines */
+static const char *const default_protect[] = { "procnto*", "slm", "slogger2", "io-sock", "devb-*", "pci-server*",
+                                               "qwdtd", "kickgated", "devc-*", "pipe", "random", "dumper" };
+
 static void load_config(void)
 {
+    for (int i = 0; i < KG_MAX_SVCS; i++) svc_uid[i] = -1;
+    for (size_t i = 0; i < sizeof default_protect / sizeof default_protect[0] && nprotect < MAX_PROTECT; i++)
+        protect[nprotect++] = default_protect[i];
     FILE *f = fopen(opt.config, "r");
     if (f == NULL) { logm("no config %s: supervising services as they register", opt.config); return; }
     char line[256];
@@ -146,18 +162,26 @@ static void load_config(void)
         if (strcmp(tok, "service") == 0) {
             char *name = strtok_r(NULL, " \t", &save);
             if (name == NULL) continue;
-            uint32_t window = 2000; int critical = 1; char comp[KG_STR] = "", grp[KG_STR] = "";
+            uint32_t window = 2000; int critical = 1, uid = -1; char comp[KG_STR] = "", grp[KG_STR] = "";
             for (char *kv; (kv = strtok_r(NULL, " \t", &save)) != NULL;) {
                 if (strncmp(kv, "window=", 7) == 0) window = (uint32_t)strtoul(kv + 7, NULL, 0);
                 else if (strncmp(kv, "critical=", 9) == 0) critical = atoi(kv + 9);
                 else if (strncmp(kv, "component=", 10) == 0) snprintf(comp, sizeof comp, "%s", kv + 10);
                 else if (strncmp(kv, "group=", 6) == 0) snprintf(grp, sizeof grp, "%s", kv + 6);
+                else if (strncmp(kv, "user=", 5) == 0) uid = atoi(kv + 5);
             }
             if (!valid_name(name) || (comp[0] && !valid_name(comp)) || (grp[0] && !valid_name(grp))) {
                 logm("config: ignoring service line with an invalid name (allowed: A-Z a-z 0-9 _ -)");
                 continue;
             }
-            if (kg_add_service(&st, name, window, critical, comp, grp) >= 0) configured++;
+            int idx = kg_add_service(&st, name, window, critical, comp, grp);
+            if (idx >= 0) { configured++; svc_uid[idx] = uid; }
+        } else if (strcmp(tok, "protect") == 0) {
+            for (char *c; (c = strtok_r(NULL, " \t", &save)) != NULL && nprotect < MAX_PROTECT;) {
+                snprintf(protect_buf[nprotect], sizeof protect_buf[0], "%s", c);
+                protect[nprotect] = protect_buf[nprotect];
+                nprotect++;
+            }
         } else if (strcmp(tok, "group") == 0 && ngroups < MAX_GROUPS) {
             char *g = strtok_r(NULL, " \t", &save);
             if (g == NULL || !valid_name(g)) continue;
@@ -223,9 +247,13 @@ static void names_json(uint32_t mask, char *out, size_t cap)
 static void culprit_json(char *out, size_t cap)
 {
     if (culprit.pid == 0) { snprintf(out, cap, "null"); return; }
-    snprintf(out, cap, "{\"pid\":%d,\"tid\":%d,\"name\":\"%s\",\"priority\":%d,\"ran_ms\":%" PRIu64
-             ",\"window_ms\":%" PRIu64 ",\"demoted_to\":%d}", (int)culprit.pid, culprit.tid, culprit.name,
-             culprit.priority, culprit.ran_ns / 1000000u, culprit.window_ns / 1000000u, culprit.demoted_to);
+    char via[120] = "";
+    if (culprit.via_pid > 0)
+        snprintf(via, sizeof via, ",\"via_server\":{\"pid\":%d,\"name\":\"%s\"}", (int)culprit.via_pid, culprit.via_name);
+    snprintf(out, cap, "{\"pid\":%d,\"tid\":%d,\"name\":\"%s\",\"priority\":%d,\"threads\":%d,\"ran_ms\":%" PRIu64
+             ",\"window_ms\":%" PRIu64 ",\"demoted_to\":%d,\"stopped\":%s%s}", (int)culprit.pid, culprit.tid, culprit.name,
+             culprit.priority, culprit.ntids, culprit.ran_ns / 1000000u, culprit.window_ns / 1000000u, culprit.demoted_to,
+             culprit.stopped ? "true" : "false", via);
 }
 
 static void write_cause(const kg_svc_t *s, const kg_action_t *a)
@@ -252,20 +280,41 @@ static void starvation(const kg_action_t *a)
     pid_t pids[KG_MAX_SVCS];
     int np = 0;
     for (int i = 0; i < st.nsvc; i++) if ((a->stalled_mask >> i & 1u) && st.svc[i].pid > 0) pids[np++] = st.svc[i].pid;
+    /* the scan sleeps between its two samples: let clients register and report meanwhile */
+    pthread_mutex_unlock(&lock);
     int floor = kg_min_priority(pids, np);
     if (floor <= 0) floor = 1;
     kg_culprit_t c;
-    int r = kg_find_culprit(floor, NULL, 0, opt.scan_ms, &c);
+    int r = kg_find_culprit(floor, protect, nprotect, opt.scan_ms, &c);
+    /* A process we already lowered that is the culprit again has raised its priority
+     * back: pause it (SIGSTOP; an operator resumes it with SIGCONT) instead of a race. */
+    static pid_t lowered[16];
+    static unsigned nlowered;
+    int again = 0;
+    if (r == 1) for (unsigned k = 0; k < 16; k++) if (lowered[k] == c.pid) again = 1;
+    int demoted = 0;
+    if (r == 1 && again && opt.stop_repeat) {
+        demoted = kill(c.pid, SIGSTOP) == 0;
+        c.stopped = demoted;
+        if (demoted) kg_demote(&c, opt.demote_prio);
+    } else if (r == 1 && c.priority > opt.demote_prio && kg_demote(&c, opt.demote_prio) == 0) {
+        demoted = 1;
+        lowered[nlowered++ % 16] = c.pid;
+    }
+    int err = errno;
+    pthread_mutex_lock(&lock);
     char stalled[256];
     names_json(a->stalled_mask, stalled, sizeof stalled);
-    if (r == 1 && c.priority > opt.demote_prio && kg_demote(&c, opt.demote_prio) == 0) {
+    if (demoted) {
         culprit = c;
         char cul[256];
         culprit_json(cul, sizeof cul);
-        hist("\"event\":\"simultaneous-stall\",\"stalled\":%s,\"culprit\":%s,\"action\":\"demoted\"", stalled, cul);
-        logm("services %s stalled together: %s (pid %d tid %d, priority %d) ran %" PRIu64 " of %" PRIu64
-             " ms; lowered to priority %d", stalled, c.name, (int)c.pid, c.tid, c.priority,
-             c.ran_ns / 1000000u, c.window_ns / 1000000u, opt.demote_prio);
+        hist("\"event\":\"simultaneous-stall\",\"stalled\":%s,\"culprit\":%s,\"action\":\"%s\"", stalled, cul,
+             c.stopped ? "stopped" : "demoted");
+        logm("services %s stalled together: %s (pid %d, %d threads, priority %d)%s%s ran %" PRIu64 " of %" PRIu64
+             " ms; %s", stalled, c.name, (int)c.pid, c.ntids, c.priority, c.via_pid ? " through server " : "",
+             c.via_pid ? c.via_name : "", c.ran_ns / 1000000u, c.window_ns / 1000000u,
+             c.stopped ? "it had raised its priority again after being lowered: paused with SIGSTOP" : "lowered");
         kg_on_starvation_result(&st, 1, now_ms());
         return;
     }
@@ -274,10 +323,10 @@ static void starvation(const kg_action_t *a)
         char cul[256];
         culprit_json(cul, sizeof cul);
         hist("\"event\":\"simultaneous-stall\",\"stalled\":%s,\"culprit\":%s,\"action\":\"demote-failed\",\"error\":\"%s\"",
-             stalled, cul, strerror(errno));
+             stalled, cul, strerror(err));
     } else {
         hist("\"event\":\"simultaneous-stall\",\"stalled\":%s,\"culprit\":null,\"action\":\"none\",\"scan\":\"%s\"",
-             stalled, r < 0 ? "proc-unavailable" : "no-thread-above-services");
+             stalled, r < 0 ? "proc-unavailable" : "no-unprotected-process-above-services");
     }
     kg_on_starvation_result(&st, 0, now_ms());
 }
@@ -372,14 +421,16 @@ static void kick(void)
 
 /* --------------------------------------------------------- periodic tick */
 
-static int on_tick(message_context_t *ctp, int code, unsigned flags, void *handle)
+static void on_tick(void)
 {
-    (void)ctp; (void)code; (void)flags; (void)handle;
+    pthread_mutex_lock(&lock);
     uint64_t t = now_ms();
     kg_action_t acts[KG_MAX_SVCS * 2];
     int n = 0;
     int do_kick = kg_evaluate(&st, t, acts, (int)(sizeof acts / sizeof acts[0]), &n);
+    pthread_mutex_unlock(&lock);
     if (do_kick) kick();                 /* before any action: a culprit scan takes scan_ms */
+    pthread_mutex_lock(&lock);
     for (int i = 0; i < n && i < (int)(sizeof acts / sizeof acts[0]); i++) perform(&acts[i]);
 
     if (!stable_written && consec_wd_resets > 0 && t >= opt.stable_ms && do_kick) {
@@ -394,7 +445,33 @@ static int on_tick(message_context_t *ctp, int code, unsigned flags, void *handl
             stable_written = 1;
         }
     }
-    return 0;
+    pthread_mutex_unlock(&lock);
+}
+
+/* The supervisor's own thread: a timer pulse every period on a private channel, at the
+ * supervisor's priority, independent of whatever the resource-manager thread is doing. */
+static void *tick_thread(void *arg)
+{
+    (void)arg;
+    int chid = ChannelCreate(_NTO_CHF_PRIVATE);
+    int coid = chid == -1 ? -1 : ConnectAttach(0, 0, chid, _NTO_SIDE_CHANNEL, 0);
+    struct sigevent ev;
+    SIGEV_PULSE_INIT(&ev, coid, (short)opt.prio, _PULSE_CODE_MINAVAIL, 0);
+    timer_t tid;
+    if (coid == -1 || timer_create(CLOCK_MONOTONIC, &ev, &tid) == -1) {
+        logm("periodic timer: %s", strerror(errno));
+        exit(1);
+    }
+    struct itimerspec its = {
+        .it_value = { .tv_sec = opt.period_ms / 1000, .tv_nsec = (long)(opt.period_ms % 1000) * 1000000L },
+        .it_interval = { .tv_sec = opt.period_ms / 1000, .tv_nsec = (long)(opt.period_ms % 1000) * 1000000L },
+    };
+    timer_settime(tid, 0, &its, NULL);
+    for (;;) {
+        struct _pulse p;
+        if (MsgReceivePulse(chid, &p, sizeof p, NULL) == 0 && p.code == _PULSE_CODE_MINAVAIL) on_tick();
+    }
+    return NULL;
 }
 
 /* ------------------------------------------------------ resource manager */
@@ -405,7 +482,19 @@ static int client_svc(RESMGR_OCB_T *ocb)
     return -1;
 }
 
+static int io_devctl_locked(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb);
+
 static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
+{
+    pthread_mutex_lock(&lock);
+    int r = io_devctl_locked(ctp, msg, ocb);
+    pthread_mutex_unlock(&lock);
+    return r;
+}
+
+static int pid_alive(pid_t pid) { return pid > 0 && (kill(pid, 0) == 0 || errno == EPERM); }
+
+static int io_devctl_locked(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
 {
     int stt = iofunc_devctl_default(ctp, msg, ocb);
     if (stt != _RESMGR_DEFAULT) return stt;
@@ -419,17 +508,29 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
         r.name[KG_NAME_MAX - 1] = '\0';
         if (!valid_name(r.name)) return EINVAL;
         int known = kg_find(&st, r.name);
-        if (configured && known < 0) {
-            static pid_t last_refused;      /* one record per refused process, not per retry */
-            if (last_refused == ctp->info.pid) return EPERM;
-            last_refused = ctp->info.pid;
-            hist("\"event\":\"register-refused\",\"service\":\"%s\",\"pid\":%d,\"reason\":\"not in config\"",
-                 r.name, ctp->info.pid);
-            return EPERM;
+        static pid_t refused[16];           /* one record per refused process, not per retry */
+        static unsigned nrefused;
+        const char *why = NULL;
+        int err = EPERM;
+        struct _client_info ci;
+        memset(&ci, 0, sizeof ci);
+        int have_ci = ConnectClientInfo(ctp->info.scoid, &ci, 0) != -1;
+        if (configured && known < 0) why = "not in config";
+        else if (known >= 0 && svc_uid[known] >= 0 && (!have_ci || (int)ci.cred.ruid != svc_uid[known])) why = "wrong user";
+        else if (known >= 0 && st.svc[known].connected && st.svc[known].pid != ctp->info.pid && pid_alive(st.svc[known].pid)) {
+            why = "name held by a running process";     /* first live holder keeps it */
+            err = EBUSY;
         }
-        if (known >= 0 && st.svc[known].connected && st.svc[known].pid != ctp->info.pid)
-            hist("\"event\":\"register-replaces\",\"service\":\"%s\",\"old_pid\":%d,\"pid\":%d",
-                 r.name, st.svc[known].pid, ctp->info.pid);
+        if (why != NULL) {
+            int seen = 0;
+            for (unsigned k = 0; k < 16; k++) if (refused[k] == ctp->info.pid) seen = 1;
+            if (!seen) {
+                refused[nrefused++ % 16] = ctp->info.pid;
+                hist("\"event\":\"register-refused\",\"service\":\"%s\",\"pid\":%d,\"uid\":%d,\"reason\":\"%s\"",
+                     r.name, ctp->info.pid, have_ci ? (int)ci.cred.ruid : -1, why);
+            }
+            return err;
+        }
         int svc = kg_on_register(&st, r.name, r.window_ms, (r.flags & KG_CRITICAL) != 0, ctp->info.pid, t);
         if (svc < 0) return ENOSPC;
         int slot = -1;
@@ -465,6 +566,7 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
 /* the kernel tells us when a client closes or dies */
 static int io_close_ocb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb)
 {
+    pthread_mutex_lock(&lock);
     for (int i = 0; i < MAX_CLIENTS; i++) {
         if (clients[i].ocb != ocb) continue;
         int svc = clients[i].svc;
@@ -475,6 +577,7 @@ static int io_close_ocb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb
             kg_on_disconnect(&st, svc, now_ms());
         }
     }
+    pthread_mutex_unlock(&lock);
     return iofunc_close_ocb_default(ctp, reserved, ocb);
 }
 
@@ -508,7 +611,9 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
     if (stt != EOK) return stt;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
     static char buf[STATUS_MAX];
+    pthread_mutex_lock(&lock);
     int len = render_status(buf, sizeof buf);
+    pthread_mutex_unlock(&lock);
     if (len < 0) len = 0;
     if ((size_t)len >= sizeof buf) len = (int)sizeof buf - 1;
     off_t off = ocb->offset;
@@ -608,7 +713,7 @@ static void boot_accounting(void)
 int main(int argc, char **argv)
 {
     int c;
-    while ((c = getopt(argc, argv, "c:m:p:P:t:g:R:L:S:d:w:s:D:v")) != -1) {
+    while ((c = getopt(argc, argv, "c:m:p:P:t:g:R:L:S:d:w:s:D:Kv")) != -1) {
         switch (c) {
         case 'c': opt.config = optarg; break;
         case 'm': opt.mode = strcmp(optarg, "heartbeat") == 0 ? KG_MODE_HEARTBEAT : KG_MODE_PROGRESS; break;
@@ -623,11 +728,12 @@ int main(int argc, char **argv)
         case 'w': opt.wdt_path = optarg; break;
         case 's': opt.starve_min = (uint32_t)strtoul(optarg, NULL, 0); break;
         case 'D': opt.demote_prio = atoi(optarg); break;
+        case 'K': opt.stop_repeat = 0; break;
         case 'v': opt.verbose++; break;
         default:
             fprintf(stderr, "usage: kickgated [-c cfg] [-m progress|heartbeat] [-p prio] [-P period_ms] [-t hw_timeout_ms]\n"
                             "                 [-g grace_ms] [-R svc_restarts] [-L boot_loop_limit] [-S stable_ms] [-d dir] [-w wdt]\n"
-                            "                 [-s starve_min (0 = off)] [-D demote_prio] [-v]\n");
+                            "                 [-s starve_min (0 = off)] [-D demote_prio] [-K (never pause a repeat culprit)] [-v]\n");
             return 2;
         }
     }
@@ -643,9 +749,15 @@ int main(int argc, char **argv)
     boot_accounting();
     if (wdt_open_and_arm(1) != 0) logm("cannot arm %s: %s", opt.wdt_path, strerror(errno));
 
-    /* Fixed priority: handling a client's message must not drop this thread to the
-     * client's priority, or a low-priority service could delay the next kick. */
-    int chid = ChannelCreate(_NTO_CHF_FIXED_PRIORITY | _NTO_CHF_UNBLOCK | _NTO_CHF_DISCONNECT);
+    pthread_mutexattr_t ma;
+    pthread_mutexattr_init(&ma);
+    pthread_mutexattr_setprotocol(&ma, PTHREAD_PRIO_INHERIT);
+    pthread_mutex_init(&lock, &ma);
+
+    /* The resource-manager thread serves each client at the client's own priority (QNX
+     * priority inheritance), so a priority-5 telemetry read stays at priority 5. The
+     * supervision itself runs on the tick thread at opt.prio. */
+    int chid = ChannelCreate(_NTO_CHF_UNBLOCK | _NTO_CHF_DISCONNECT);
     if (chid == -1) { logm("ChannelCreate: %s", strerror(errno)); return 1; }
     dispatch_t *dpp = dispatch_create_channel(chid, DISPATCH_FLAG_NOLOCK);
     if (dpp == NULL) { logm("dispatch_create_channel: %s", strerror(errno)); return 1; }
@@ -666,21 +778,16 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    /* periodic evaluation: a timer pulse delivered at our priority, above the services */
-    int code = pulse_attach(dpp, MSG_FLAG_ALLOC_PULSE, 0, on_tick, NULL);
-    int coid = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
-    struct sigevent ev;
-    SIGEV_PULSE_INIT(&ev, coid, (short)opt.prio, (short)code, 0);
-    timer_t tid;
-    if (code == -1 || coid == -1 || timer_create(CLOCK_MONOTONIC, &ev, &tid) == -1) {
-        logm("periodic timer: %s", strerror(errno));
-        return 1;
-    }
-    struct itimerspec its = {
-        .it_value = { .tv_sec = opt.period_ms / 1000, .tv_nsec = (long)(opt.period_ms % 1000) * 1000000L },
-        .it_interval = { .tv_sec = opt.period_ms / 1000, .tv_nsec = (long)(opt.period_ms % 1000) * 1000000L },
-    };
-    timer_settime(tid, 0, &its, NULL);
+    /* periodic evaluation on its own thread, at our priority, above the services */
+    pthread_attr_t ta;
+    pthread_attr_init(&ta);
+    pthread_attr_setinheritsched(&ta, PTHREAD_EXPLICIT_SCHED);
+    pthread_attr_setschedpolicy(&ta, SCHED_FIFO);
+    struct sched_param tp = { .sched_priority = opt.prio };
+    pthread_attr_setschedparam(&ta, &tp);
+    pthread_t tick_tid;
+    e = pthread_create(&tick_tid, &ta, tick_thread, NULL);
+    if (e != EOK) { logm("tick thread: %s", strerror(e)); return 1; }
     logm("supervising %d services, mode=%s, period=%u ms, watchdog=%u ms, priority=%d",
          st.nsvc, opt.mode == KG_MODE_HEARTBEAT ? "heartbeat" : "progress", opt.period_ms, opt.hw_timeout_ms, opt.prio);
 
