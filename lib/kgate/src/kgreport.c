@@ -193,7 +193,10 @@ void kgr_why(FILE *o, const char *st, char *const *lines, int n, int (*alive)(lo
             fprintf(o, "- The watchdog driver stopped answering; Kickgate keeps trying to reach it.\n");
             told++;
         } else if (strcmp(ev, "watchdog-driver-reconnected") == 0) {
-            fprintf(o, "- The watchdog driver is answering again; kicks resumed.\n");
+            if (strstr(l, "\"adopted_running_timer\":true"))
+                fprintf(o, "- The watchdog driver was restarted and adopted the running hardware timer; kicking continued.\n");
+            else
+                fprintf(o, "- The watchdog driver is answering again; kicks resumed.\n");
             told++;
         } else if (strcmp(ev, "register-refused") == 0) {
             fprintf(o, "- Refused a registration as \"%s\" from pid %ld: that name is not in the configuration.\n", svc, kgr_jnum(l, "pid", 0));

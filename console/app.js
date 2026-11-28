@@ -62,7 +62,7 @@
       case 'recovered': return ['ok', `${h.service} is doing work again.`];
       case 'stop-kicking': return ['bad', `${list(h.stalled || [h.service])} still did no work after the restarts. Kickgate saved the reason and stopped kicking the hardware watchdog.`];
       case 'watchdog-driver-unreachable': return ['warn', 'The watchdog driver stopped answering; Kickgate keeps trying to reach it.'];
-      case 'watchdog-driver-reconnected': return ['ok', 'The watchdog driver is answering again; kicks resumed.'];
+      case 'watchdog-driver-reconnected': return ['ok', h.adopted_running_timer ? 'The watchdog driver was restarted by slm and adopted the running hardware timer; kicking continued.' : 'The watchdog driver is answering again; kicks resumed.'];
       case 'cause-recorded': return ['warn', 'Kickgate saved the reason before the hardware timer could expire.'];
       case 'daemon-restart': return ['info', 'kickgated itself was restarted; supervision continued.'];
       case 'stable': return ['ok', 'The station ran healthy long enough after the resets: the reset loop is over.'];

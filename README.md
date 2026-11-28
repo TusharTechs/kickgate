@@ -134,6 +134,8 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
 scripts/tssh.sh 'kgctl why'
 console/open.sh                 # Kickgate Console: recorded incidents, no QNX licence needed
 console/open.sh live 8177       # ... or live, polling a running station's kgwebd
+scripts/fleet.sh start 3        # three named stations; then console/open.sh live 8177 8178 8179
+scripts/fleet-demo.sh           # a runaway job, a reset loop and a killed driver, one per station
 ```
 
 On Apple silicon the SDP host tools run in an x86_64 Linux container (`tools/sdp-shell.sh`, `tools/qsc-setup.sh`).

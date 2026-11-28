@@ -340,7 +340,12 @@ static void kick(void)
     /* qwdtd restarted (it adopts the running timer): reconnect and kick */
     if (wdt_open_and_arm(1) == 0 && qwdt_kick(wdt_fd) == 0) {
         kicks++;
-        if (failing_since != 0) hist("\"event\":\"watchdog-driver-reconnected\",\"after_ms\":%" PRIu64, now_ms() - failing_since);
+        /* the driver was restarted (or the old connection broke): say whether the new
+         * instance adopted the hardware timer that kept counting without it */
+        struct qwdt_info in;
+        int adopted = qwdt_info(wdt_fd, &in) == 0 && (in.status.flags & QWDT_F_ADOPTED) != 0;
+        hist("\"event\":\"watchdog-driver-reconnected\",\"adopted_running_timer\":%s,\"missed_kicks\":%s",
+             adopted ? "true" : "false", failing_since != 0 ? "true" : "false");
         failing_since = 0;
         return;
     }
