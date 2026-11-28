@@ -10,7 +10,7 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tssh() { SSH_PORT=$((2300 + $1)) "$here/scripts/tssh.sh" "${@:2}"; }
 if [[ "${1:-}" == clear ]]; then tssh 1 'kgctl clear uplink'; exit 0; fi
-tssh 0 'nohup kgctl hog 20 600 >/dev/null 2>&1 &' && echo "weather-mast-07: runaway job started"
+tssh 0 'nohup logpack -p 20 -t 2 -s 600 >/dev/null 2>&1 &' && echo "weather-mast-07: runaway log-compression job started"
 sleep 8
 tssh 1 'kgctl fault uplink livelock persistent >/dev/null; kgctl inject uplink livelock >/dev/null' && echo "river-gauge-12: persistent livelock"
 sleep 8

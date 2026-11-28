@@ -54,6 +54,8 @@
         ? ['info', 'kickgated started after a watchdog reset and read the saved reason' + (h.previous_cause && h.previous_cause.stalled ? `: ${list(h.previous_cause.stalled)} had stopped doing work.` : '.') + (h.degraded ? ' Degraded mode: no more resets.' : '')]
         : ['info', 'kickgated started; the previous reset was not the watchdog.'];
       case 'simultaneous-stall':
+        if (h.action === 'stopped' && c) return ['warn', `${list(h.stalled)} stalled again: ${c.name} (pid ${c.pid}) had raised its priority after being lowered, so Kickgate paused it (SIGSTOP).`];
+        if (h.action === 'demoted' && c && c.via_server) return ['warn', `${list(h.stalled)} stopped doing work at the same time. The server ${c.via_server.name} was taking the CPU for ${c.name} (pid ${c.pid}, priority ${c.priority}); Kickgate lowered the client to ${c.demoted_to}, not the server.`];
         if (h.action === 'demoted' && c) return ['warn', `${list(h.stalled)} stopped doing work at the same time. ${c.name} (pid ${c.pid}) was taking the CPU at priority ${c.priority}; Kickgate lowered it to priority ${c.demoted_to}.`];
         return ['warn', `${list(h.stalled)} stopped doing work at the same time. Nothing above them was using the CPU, so Kickgate went on to restart them.`];
       case 'simultaneous-stall-cleared': return ['ok', `${list(h.services)} are doing work again.`];
@@ -73,17 +75,35 @@
 
   /* ------------------------------------------------------------ view models */
   const RUNG = { healthy: 0, 'service-restart': 1, 'group-restart': 2, 'hardware-reset': 3 };
+  /* plain names for the campaigns' arm and fault codes */
+  const ARM_NAME = { A: 'Conventional kicker (low priority)', A40: 'Conventional watchdog kicker', B: 'Kickgate', B0: 'Kickgate without the culprit scan',
+    C1: 'Kickgate, heartbeat only', C2: 'Kickgate below the services', S: 'Kickgate with the security policy' };
+  const FAULT_NAME = { H: 'Healthy (no fault)', F1: 'A service crashes', F2: 'One service livelocks', F3: 'Runaway job (30 s)',
+    F3p: 'Runaway job that never stops', F4: 'Watchdog driver killed', F5: 'One service wedges', F6: 'Two services wedge, no hog',
+    F7: 'Three-thread runaway job', F8: 'Server hogging for a client', F9: 'Job that re-raises its priority', F10: 'Busy but fair job (control)',
+    F11: 'Fault that survives reboots' };
+  const ARM_DESC = { A: 'hbkick at priority 10: kicks the watchdog while its own thread runs',
+    A40: 'hbkick at priority 40, the same as Kickgate: kicks the watchdog while its own thread runs',
+    B: 'Lowers the CPU hog before restarting anything', B0: 'The same supervisor with the culprit scan switched off: restarts, then resets',
+    C1: 'Kickgate trusting heartbeats instead of work counters', C2: 'Kickgate running below the services (priority 9)',
+    S: 'Kickgate on an image that enforces the QNX security policy' };
+  const armName = (c, a) => ARM_NAME[a] || short(c.arms[a]) || a;
+  const armDesc = (c, a) => ARM_DESC[a] || c.arms[a].replace(/^[^:]*:\s*/, '');
+  const faultName = (c, f) => FAULT_NAME[f] || short(c.faults[f]) || f;
   const SVC_PRIO = { sampler: 12, uplink: 11, writer: 10 };
 
   function headline(vm) {
     if (vm.offline) return { tone: 'bad', icon: 'bad', title: 'Station not reachable', sub: vm.offline };
     const stalled = vm.services.filter(s => s.state === 'stalled' || s.state === 'reset').map(s => s.name);
+    const restarting = vm.services.filter(s => s.state === 'restarting').map(s => s.name);
     const conv = vm.supervisor && vm.supervisor.conventional;
     if (vm.resetting) return { tone: 'bad', icon: 'loop', title: 'Hardware watchdog reset', sub: `The machine is restarting (boot ${vm.boot}).` };
     if (!vm.kicking) return { tone: 'bad', icon: 'bad', title: 'Watchdog no longer kicked: reset coming', sub: `${list(stalled) || 'Services'} did not recover after restarts. The reason is saved first.` };
     if (stalled.length && conv) return { tone: 'bad', icon: 'warn', title: `${list(stalled)} not working, and the watchdog is still kicked`, sub: 'The conventional kicker only knows its own thread is alive. Nothing will recover this station.' };
     if (vm.degraded) return { tone: 'warn', icon: 'warn', title: 'Degraded mode: keeping the station up', sub: 'Watchdog resets in a row reached the limit. Healthy services keep running; only the failing one is retried.' };
+    if (stalled.length && vm.culprit && vm.culprit.demoted) return { tone: 'info', icon: 'down', title: `${vm.culprit.name} lowered: services resuming`, sub: 'Nothing was restarted.' };
     if (stalled.length) return { tone: 'warn', icon: 'warn', title: `${list(stalled)} not doing work`, sub: vm.supervisor ? 'Kickgate is acting.' : '' };
+    if (restarting.length) return { tone: 'warn', icon: 'loop', title: `Restarting ${list(restarting)}`, sub: 'The services made no progress; Kickgate restarts them through slm.' };
     if (vm.services.some(s => s.state === 'unknown')) return { tone: 'info', icon: 'info', title: 'Waiting for the services to report', sub: '' };
     if (vm.culprit && vm.culprit.demoted) return { tone: 'ok', icon: 'ok', title: 'All services working: the CPU hog is contained', sub: `${vm.culprit.name} runs at priority ${vm.culprit.prio}, below everything that matters.` };
     return { tone: 'ok', icon: 'ok', title: 'All services working', sub: vm.supervisor && !conv ? 'The hardware watchdog is kicked only on proof of progress.' : 'The watchdog is being kicked.' };
@@ -167,10 +187,10 @@
   function watchdogStrip(vm) {
     const open = vm.kicking && !vm.offline;
     const who = vm.supervisor ? (vm.supervisor.conventional ? 'the conventional kicker' : 'Kickgate') : '—';
-    return `<div class="wd ${open ? 'open' : 'closed'}" role="status">
+    return `<div class="wd ${open ? 'open' : 'closed'}">
       <svg class="gate" viewBox="0 0 34 34" aria-hidden="true"><rect class="post" x="6" y="6" width="5" height="24" rx="2"/><rect class="post" x="26" y="6" width="5" height="24" rx="2"/><line class="bar" x1="9" y1="17" x2="28" y2="17"/></svg>
       <div class="txt"><b>${open ? 'Hardware watchdog kicked' : vm.offline ? 'No contact' : 'Hardware watchdog not kicked'}</b>
-      <span class="small muted">${open ? `by ${who}` + (vm.supervisor && !vm.supervisor.conventional ? ', only while every service proves progress' : ', while its own thread runs') : vm.offline ? '' : 'the timer will reset the machine'}${vm.kicks != null ? ` · ${vm.kicks.toLocaleString()} kicks this boot` : ''}</span></div>
+      <span class="small muted">${open ? `by ${who}` + (vm.supervisor && !vm.supervisor.conventional ? (vm.degraded ? ' in degraded mode: the station stays up while the failing service is retried' : ', only while every service proves progress') : ', while its own thread runs') : vm.offline ? '' : 'the timer will reset the machine'}${vm.kicks != null ? ` · ${vm.kicks.toLocaleString()} kicks this boot` : ''}</span></div>
       <span class="pulse" aria-hidden="true"></span></div>`;
   }
 
@@ -186,16 +206,17 @@
     reset: ['bad', 'bad', 'Reset pending'], unknown: ['dim', 'dot', 'Not reported'],
   };
   function servicesTable(vm) {
+    const hasWork = vm.services.some(s => s.work != null);
     const rows = vm.services.map(s => {
       const b = STATE_BADGE[s.state] || STATE_BADGE.unknown;
       const r = [0, 1, 2, 3].map(i => `<i class="${i <= (s.rung || 0) ? 'on' + (s.rung || 0) : ''}"></i>`).join('');
       return `<tr><th scope="row">${esc(s.name)} <span class="muted small mono">p${s.prio == null ? '?' : s.prio}</span></th>
         <td><span class="badge ${b[0]}">${svg(b[1], '')}${b[2]}</span></td>
-        <td class="hide-sm mono">${s.work == null ? '—' : Number(s.work).toLocaleString()}</td>
-        <td class="hide-sm">${spark(s.rates)}</td>
+        ${hasWork ? `<td class="hide-sm mono">${s.work == null ? '—' : Number(s.work).toLocaleString()}</td>
+        <td class="hide-sm">${spark(s.rates)}</td>` : ''}
         <td><span class="rungs" role="img" aria-label="escalation rung ${s.rung || 0} of 3">${r}</span></td></tr>`;
     }).join('');
-    return `<table class="svc-table"><thead><tr><th>Service</th><th>State</th><th class="hide-sm">Work done</th><th class="hide-sm">Rate</th><th>Ladder</th></tr></thead><tbody>${rows}</tbody></table>`;
+    return `<table class="svc-table"><thead><tr><th>Service</th><th>State</th>${hasWork ? '<th class="hide-sm">Work done</th><th class="hide-sm">Rate</th>' : ''}<th>Ladder</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   function eventsList(evts, current, onPick) {
@@ -213,7 +234,7 @@
     if (!el._built) {
       el.innerHTML = `<div class="banner"></div>
         <div class="grid2">
-          <div class="card"><div class="card-h"><h2>Who runs first</h2><span class="small muted">QNX priorities, live</span></div><div class="wdx"></div><div class="pmap"></div></div>
+          <div class="card"><div class="card-h"><h2>Who runs first</h2><span class="small muted pmap-note">QNX priorities</span></div><div class="wdx"></div><div class="pmap"></div></div>
           <div class="card"><div class="card-h"><h2>Services</h2><span class="small muted svc-note"></span></div><div class="svcs"></div>
             <div class="card-h" style="margin-top:18px"><h2>What happened</h2><span class="small muted ev-note"></span></div><div class="evs"></div></div>
         </div>
@@ -234,6 +255,7 @@
     if (beat) { const p = $('.pulse', wdx); p && p.classList.add('beat'); }
     priorityMap($('.pmap', el), vm);
     $('.svcs', el).innerHTML = servicesTable(vm);
+    $('.pmap-note', el).textContent = opt.current != null ? 'QNX priorities, as recorded' : 'QNX priorities, live';
     $('.svc-note', el).textContent = vm.supervisor ? `supervised by ${vm.supervisor.name}` : '';
     const evs = $('.evs', el);
     const evKey = JSON.stringify([vm.events, opt.current]);
@@ -262,7 +284,9 @@
     $('#add-form').addEventListener('submit', ev => {
       ev.preventDefault();
       const v = $('#add-url').value.trim().replace(/\/+$/, '');
-      if (!/^https?:\/\//.test(v) || live.stations.some(s => s.url === v)) return;
+      if (!/^https?:\/\//.test(v)) { $('#add-msg').textContent = 'Use an http:// or https:// address.'; return; }
+      if (live.stations.some(s => s.url === v)) { $('#add-msg').textContent = 'That station is already in the list.'; return; }
+      $('#add-msg').textContent = `Added ${v}.`;
       live.stations.push({ url: v, name: v.replace(/^https?:\/\//, ''), ok: null, rates: {}, prevWork: {}, kicks: null });
       store.set('kg.stations', live.stations.map(s => s.url));
       $('#add-url').value = '';
@@ -336,9 +360,14 @@
       return `<li><button type="button" class="st-card tone-${h.tone}" data-i="${i}" ${i === live.selected ? 'aria-current="true"' : ''}>
         <span class="badge ${h.tone === 'ok' ? 'ok' : h.tone === 'bad' ? 'bad' : h.tone === 'warn' ? 'warn' : 'info'}">${svg(h.icon, '')}</span>
         <span class="st-name">${esc(st.name)}</span><span class="small muted">${vm.boot != null ? 'boot ' + vm.boot : ''}</span>
-        <span class="st-sub">${esc(h.title)}</span><span class="dots" aria-hidden="true">${dots}</span></button></li>`;
+        <span class="st-sub">${esc(h.title)}</span><span class="dots" aria-hidden="true">${dots}</span>
+        <span class="sr-only">${esc((vm.services || []).map(s => `${s.name} ${s.state === 'ok' ? 'working' : 'not working'}`).join(', '))}</span></button></li>`;
     }).join('');
     $$('.st-card', ul).forEach(b => b.addEventListener('click', () => { live.selected = +b.dataset.i; renderFleet(); renderLiveStation(); }));
+  }
+  function announce(text) {
+    const lr = $('#announce');
+    if (lr && lr.textContent !== text) lr.textContent = text;
   }
   function renderLiveStation() {
     const el = $('#live-station');
@@ -350,11 +379,14 @@
         <p class="muted">Start a station (QNX 8.0 in QEMU) with kgwebd, then this page polls it every second:</p>
         <pre><code>tools/build-image.sh
 scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
-# or a fleet of three: scripts/fleet.sh 3</code></pre>
+# or a fleet of three: scripts/fleet.sh start 3</code></pre>
         <p class="small muted">No station? <a href="#replay">Watch recorded incidents</a>.</p></div>`;
       return;
     }
-    renderStation(el, vmLive(st), { evNote: 'newest last' });
+    const vm = vmLive(st);
+    renderStation(el, vm, { evNote: 'newest last' });
+    announce(`${st.name}: ${headline(vm).title}`);
+    const up = $('#live-updated'); if (up) up.textContent = `updated ${new Date().toLocaleTimeString()}`;
   }
   async function liveLoop() {
     if (state.mode !== 'live') return;
@@ -381,6 +413,11 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
     F4: 'The watchdog driver is killed (SIGKILL to qwdtd).',
     F5: 'uplink wedges: its work thread blocks forever.',
     F6: 'uplink and writer wedge at the same time; nothing is hogging the CPU.',
+    F7: 'A runaway job with three threads starts at priority 20, above all three services, for 30 seconds.',
+    F8: 'A client (confq) polls a configuration server (confd) at priority 20: the server burns the CPU on its behalf.',
+    F9: 'An unprivileged runaway job starts at priority 20 and puts its priority back every second.',
+    F10: 'A legitimate job runs at priority 25, busy 30% of the time: it leaves the services enough CPU.',
+    F11: 'uplink livelocks, and the fault survives reboots.',
   };
 
   function orderedRecords(s) {
@@ -436,8 +473,8 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
         const inj = /^inject (\w+)/.exec(t);
         if (inj) {
           let extra = '';
-          if (fault === 'F3' || fault === 'F3p') {
-            st.culprit = { name: 'runaway job', prio: 20, demoted: false };
+          if (fault === 'F3' || fault === 'F3p' || fault === 'F7' || fault === 'F9' || fault === 'F8') {
+            st.culprit = { name: fault === 'F8' ? 'confq' : 'runaway job', prio: 20, demoted: false };
             st.services.forEach(x => { x.state = 'stalled'; });
             extra = ' With strict priority scheduling on one CPU, nothing below it gets to run.';
           }
@@ -491,9 +528,15 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
           const c = r.culprit;
           if (r.action === 'demoted' && c) {
             st.culprit = { name: c.name, pid: c.pid, prio: c.priority, demoted: false };
-            push('warn', `${list(r.stalled)} stop at the same time. Kickgate samples every thread in /proc: ${c.name} (pid ${c.pid}) at priority ${c.priority} used almost all of the CPU.`);
+            const via = c.via_server ? ` through the server ${c.via_server.name}, which was running at its priority` : '';
+            push('warn', `${list(r.stalled)} stop at the same time. Kickgate samples every thread in /proc: ${c.name} (pid ${c.pid}) at priority ${c.priority}${via} used almost all of the CPU.`);
             st.culprit = { name: c.name, pid: c.pid, prio: c.demoted_to, demoted: true };
-            push('ok', `Kickgate lowers ${c.name} to priority ${c.demoted_to}, below everything that matters. Nothing is restarted.`);
+            push('ok', `Kickgate lowers ${c.name}${c.threads > 1 ? ` (all ${c.threads} threads)` : ''} to priority ${c.demoted_to}, below everything that matters. Nothing is restarted.`);
+          } else if (r.action === 'stopped' && c) {
+            st.culprit = { name: c.name, pid: c.pid, prio: c.priority, demoted: false };
+            push('warn', `${c.name} raised its priority again after being lowered, and the services stalled again.`);
+            st.culprit = { name: c.name + ' (paused)', pid: c.pid, prio: c.demoted_to || 1, demoted: true };
+            push('ok', `Kickgate pauses ${c.name} (SIGSTOP); an operator can resume it with SIGCONT. Nothing is restarted.`);
           } else {
             push('warn', `${list(r.stalled)} stop at the same time. Kickgate finds no thread above them using the CPU, so it moves on to restarts.`);
           }
@@ -554,11 +597,12 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
   }
   function setCampaign(i, want) {
     rp.camp = campaigns()[i];
+    if (want && want.step) rp.wantStep = want.step;
     $('#pick-campaign').value = String(i);
     const faults = [...new Set(rp.camp.scenarios.map(s => s.fault))];
-    const order = ['F3p', 'F3', 'F2', 'F5', 'F6', 'F1', 'F4', 'H'];
+    const order = ['F3p', 'F3', 'F7', 'F8', 'F9', 'F11', 'F2', 'F5', 'F6', 'F1', 'F4', 'F10', 'H'];
     faults.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    $('#pick-fault').innerHTML = faults.map(f => `<option value="${f}">${esc(short(rp.camp.faults[f]) || f)} (${f})</option>`).join('');
+    $('#pick-fault').innerHTML = faults.map(f => `<option value="${f}">${esc(faultName(rp.camp, f))}</option>`).join('');
     rp.fault = want && want.fault && faults.includes(want.fault) ? want.fault : faults[0];
     $('#pick-fault').value = rp.fault;
     if (want && want.layout) { rp.layout = want.layout; $$('.seg [data-layout]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.layout === rp.layout))); $('#pick-arm-wrap').hidden = rp.layout !== 'single'; }
@@ -566,9 +610,9 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
   }
   function loadRuns() {
     const scen = rp.camp.scenarios.filter(s => s.fault === rp.fault);
-    const ARM_ORDER = ['A', 'A40', 'C1', 'C2', 'B0', 'B'];
+    const ARM_ORDER = ['A', 'A40', 'C1', 'C2', 'B0', 'B', 'S'];
     scen.sort((a, b) => ARM_ORDER.indexOf(a.arm) - ARM_ORDER.indexOf(b.arm));
-    $('#pick-arm').innerHTML = scen.map(s => `<option value="${s.arm}">${esc(short(rp.camp.arms[s.arm]) || s.arm)} (${s.arm})</option>`).join('');
+    $('#pick-arm').innerHTML = scen.map(s => `<option value="${s.arm}">${esc(armName(rp.camp, s.arm))}</option>`).join('');
     if (!scen.some(s => s.arm === rp.arm)) rp.arm = (scen.find(s => s.arm === 'B') || scen[0]).arm;
     $('#pick-arm').value = rp.arm;
     const chosen = rp.layout === 'single' ? scen.filter(s => s.arm === rp.arm) : scen;
@@ -583,8 +627,8 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
       wrap.style.setProperty('--lanes', String(Math.min(rp.runs.length, 3)));
       rp.runs.forEach(r => {
         const lane = document.createElement('section'); lane.className = 'lane card';
-        lane.setAttribute('aria-label', short(rp.camp.arms[r.s.arm]));
-        lane.innerHTML = `<div class="lane-h"><div class="lane-t"><b>${esc(short(rp.camp.arms[r.s.arm]))}</b><span class="wdb"></span></div><span class="small muted">${esc(rp.camp.arms[r.s.arm].replace(/^[^:]*:\s*/, ''))}</span></div>
+        lane.setAttribute('aria-label', armName(rp.camp, r.s.arm));
+        lane.innerHTML = `<div class="lane-h"><div class="lane-t"><b>${esc(armName(rp.camp, r.s.arm))}</b><span class="wdb"></span></div><span class="small muted">${esc(armDesc(rp.camp, r.s.arm))}</span></div>
           <div class="pmap"></div><p class="lane-status"></p><p class="small lane-cap"></p><div class="outcome"></div>`;
         wrap.appendChild(lane); r.el = lane;
       });
@@ -592,7 +636,8 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
     }
     buildFrames();
     setHash();
-    go(0);
+    go(rp.wantStep || 0);
+    rp.wantStep = 0;
   }
   /* Align the runs on shared moments (start, fault injected, measured during the fault,
    * measured at the end, outcome) so the same moment is shown side by side. */
@@ -652,7 +697,9 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
       }
       if (r.s.arm === 'B' || !lead) lead = step.caption;
     });
-    $('#caption').textContent = rp.runs.length > 1 && rp.layout === 'compare' ? `Same fault, ${rp.runs.length} supervisors. ${FAULT_TEXT[rp.fault] || ''}` : (lead || '');
+    $('#caption').textContent = rp.runs.length > 1 && rp.layout === 'compare'
+      ? (rp.step === 0 ? `Same fault, ${rp.runs.length} supervisors. ${FAULT_TEXT[rp.fault] || ''}` : `Kickgate: ${lead || ''}`)
+      : (lead || '');
     if (rp.step >= n - 1 && rp.playing) setPlaying(false);
   }
   function setPlaying(on) {
@@ -680,17 +727,17 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
       ${c2 ? `<div class="card"><b>${Object.values(c2.arm_B_verdict).filter(v => v.pass).length}/${Object.keys(c2.arm_B_verdict).length}</b><span class="muted small">campaign-2 rules passed by Kickgate</span></div>` : ''}
       ${o ? `<div class="card"><b>${o.mutants_rejected}/${o.mutants.length}</b><span class="muted small">broken drivers rejected by the oracle</span></div>` : ''}
     </div><div class="ev-grid">`;
-    for (const c of [c2, c1].filter(Boolean)) {
-      const v2 = c.version === 2;
+    for (const c of campaigns().slice().reverse()) {
+      const v2 = c.version >= 2;
       h += `<section class="card"><div class="card-h"><h2>${esc(c.name.replace('campaign', 'Campaign '))} · ${c.runs} runs</h2><a class="small" href="#replay/${campaigns().indexOf(c)}">replay these runs</a></div><div class="tbl-wrap"><table class="data"><thead><tr><th>Supervisor</th><th>Fault</th><th>Runs</th>` +
         (v2 ? '<th>Working during the fault</th><th>Working at the end</th><th>Hardware reset</th><th>Hog named and demoted</th>' : '<th>Working at the end</th><th>Hardware reset</th><th>Cause recorded</th><th>Cause names the origin</th>') + '</tr></thead><tbody>' +
-        c.table.map(r => `<tr><td>${esc(short(c.arms[r.arm]))} <span class="muted small">${r.arm}</span></td><td>${esc(short(c.faults[r.fault]))} <span class="muted small">${r.fault}</span></td><td>${r.runs}</td>` +
+        c.table.map(r => `<tr><td>${esc(armName(c, r.arm))}</td><td>${esc(faultName(c, r.fault))}</td><td>${r.runs}</td>` +
           (v2 ? `<td>${/F3/.test(r.fault) ? frac(r.working_during, r.runs, true) : '<span class="muted">–</span>'}</td><td>${frac(r.working_end, r.runs, true)}</td><td>${frac(r.hw_reset, r.runs, false)}</td><td>${frac(r.demoted_culprit, r.runs)}</td>`
               : `<td>${frac(r.station_working, r.runs, true)}</td><td>${frac(r.hw_reset, r.runs)}</td><td>${frac(r.cause_recorded, r.runs)}</td><td>${frac(r.cause_names_origin || 0, r.runs)}</td>`) + '</tr>').join('') +
         '</tbody></table></div><ul class="small">' + Object.entries(c.arm_B_verdict).sort().map(([f, v]) => {
           const n = v.pass_literal !== undefined ? v.pass_runs_literal : v.pass_runs, ok = v.pass_literal !== undefined ? v.pass_literal : v.pass;
-          return `<li>Kickgate, ${esc(short(c.faults[f]))}: ${n}/${v.runs} against the pre-registered rule — <b class="${ok ? 'frac ok' : 'frac bad'}">${ok ? 'pass' : 'fail'}</b></li>`;
-        }).join('') + '</ul></section>';
+          return `<li>Kickgate, ${esc(faultName(c, f))}: ${n}/${v.runs} against the pre-registered rule — <b class="${ok ? 'frac ok' : 'frac bad'}">${ok ? 'pass' : 'fail'}</b></li>`;
+        }).join('') + (c.verdicts && c.verdicts.S ? Object.entries(c.verdicts.S).sort().map(([f, v]) => `<li>Kickgate with the security policy, ${esc(faultName(c, f))}: ${v.pass_runs}/${v.runs} — <b class="${v.pass ? 'frac ok' : 'frac bad'}">${v.pass ? 'pass' : 'fail'}</b></li>`).join('') : '') + '</ul></section>';
     }
     if (o) {
       h += `<section class="card"><div class="card-h"><h2>Driver oracle · qdrv-oracle</h2><span class="small muted">judged from QEMU's trace, never from the driver's code</span></div>
@@ -709,6 +756,7 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
       if (p[1] != null && p[1] !== '' && !isNaN(+p[1])) out.camp = Math.min(campaigns().length - 1, +p[1]);
       if (p[2]) out.fault = p[2];
       if (p[3] === 'single' || p[3] === 'compare') out.layout = p[3];
+      if (p[4] != null && p[4] !== '' && !isNaN(+p[4])) out.step = +p[4];
     }
     return out;
   }
@@ -738,6 +786,7 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
   });
   window.addEventListener('resize', () => { if (state.mode === 'replay') go(rp.step); else if (state.mode === 'live') renderLiveStation(); });
 
+  if (new URLSearchParams(location.search).get('kiosk')) document.body.classList.add('kiosk');
   initLive();
   initReplay();
   const h0 = parseHash();

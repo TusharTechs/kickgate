@@ -10,6 +10,7 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="sr-only" id="announce" role="status" aria-live="polite"></div>
 <header class="top">
   <div class="brand">
     <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
@@ -46,12 +47,16 @@
         <form class="add" id="add-form">
           <label for="add-url" class="small muted">Add a station (kgwebd address)</label>
           <div class="row">
-            <input id="add-url" type="url" placeholder="http://127.0.0.1:8177" required>
+            <input id="add-url" type="url" placeholder="http://127.0.0.1:8177" required aria-describedby="add-msg">
             <button type="submit">Add</button>
           </div>
+          <p class="small muted" id="add-msg" aria-live="polite"></p>
         </form>
       </aside>
-      <div class="station" id="live-station" aria-live="off"></div>
+      <div>
+        <p class="small muted" id="live-updated" aria-hidden="true"></p>
+        <div class="station" id="live-station"></div>
+      </div>
     </div>
   </section>
 

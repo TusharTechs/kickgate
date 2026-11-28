@@ -27,36 +27,46 @@ def main() -> int:
            "Functional outcomes of Kickgate on QNX OS 8.0 x86_64 in QEMU (TCG with `-icount`). Thresholds were committed "
            "before every run (`scenarios/`). These are not QNX performance measurements and nothing is compared with any "
            "other operating system. Full tables: `docs/results-*.md`; every run can be replayed in the Kickgate Console (`console/open.sh`).", ""]
+    c1_block = []
     if c:
         rows = {(r["arm"], r["fault"]): r for r in c["table"]}
-        out += [f"### Campaign 1: {c['runs']} runs, one fault injected into a live station per run", "",
-                "| Fault | " + " | ".join(ARM[a] for a in ("A", "B", "C1", "C2")) + " |",
-                "|---|---|---|---|---|"]
-        for f in ("H", "F1", "F2", "F3", "F4", "F5"):
-            cells = []
-            for a in ("A", "B", "C1", "C2"):
-                r = rows.get((a, f))
-                if not r:
-                    cells.append("–")
-                    continue
-                txt = f"working {r['station_working']}/{r['runs']}"
-                if r["hw_reset"]:
-                    txt += f"; reset {r['hw_reset']}/{r['runs']}, cause {r['cause_recorded']}/{r['runs']}"
-                cells.append(txt)
-            out.append(f"| {FAULT[f]} | " + " | ".join(cells) + " |")
+        g = lambda a, f, k: (rows[(a, f)][k], rows[(a, f)]["runs"]) if (a, f) in rows else (0, 0)
+        fr = lambda t: f"{t[0]}/{t[1]}"
         v = c["arm_B_verdict"]
         lit_fail = [f for f, x in sorted(v.items()) if not x.get("pass_literal", x["pass"])]
-        out += ["", f"False resets in healthy runs, all arms: **{c['false_resets_in_healthy_runs']}**. "
-                "Kickgate against its pre-registered rules, read literally: " +
-                ", ".join(f"{f} {x.get('pass_runs_literal', x['pass_runs'])}/{x['runs']}" for f, x in sorted(v.items())) + "."]
+        c1_block += [f"### Campaign 1: {c['runs']} runs, the progress check", "",
+            f"- **Livelock and wedge:** Kickgate had the station working again in {fr(g('B','F2','station_working'))} and "
+            f"{fr(g('B','F5','station_working'))} runs; a conventional kicker in {fr(g('A','F2','station_working'))} and "
+            f"{fr(g('A','F5','station_working'))}, Kickgate trusting heartbeats in {fr(g('C1','F2','station_working'))} and {fr(g('C1','F5','station_working'))}.",
+            f"- **Crash, killed watchdog driver, healthy:** working in {fr(g('B','F1','station_working'))}, {fr(g('B','F4','station_working'))} "
+            f"and {fr(g('B','H','station_working'))} runs with no reset. False resets in healthy runs, all arms: **{c['false_resets_in_healthy_runs']}**."]
         if lit_fail:
-            out.append(f"**{', '.join(lit_fail)} fails:** the runaway job is stopped by a reset, but the recorded cause names a "
-                       "starved service instead of the job that held the CPU. It was first reported as a pass under a looser "
-                       f"reading; see the corrections in `docs/results-{c['campaign']}.md`. "
-                       "Campaign 2 tests the fix: a culprit scan that names and demotes the job before anything is restarted.")
-        out.append("After a hardware reset every arm rebooted into Kickgate's configuration, so the conventional kicker's "
-                   "\"working\" after a reset reflects that (campaign-1 disclosure).")
-        out.append("")
+            fails = ", ".join(f"{f} {v[f].get('pass_runs_literal', v[f]['pass_runs'])}/{v[f]['runs']}" for f in lit_fail)
+            c1_block.append(f"- **Runaway job: the rule failed ({fails}, read literally).** "
+                            "The job was stopped by a reset, but the saved cause named a starved service instead of the job. "
+                            "It was first reported as a pass under a looser reading; the correction is in "
+                            f"`docs/results-{c['campaign']}.md`. Campaign 2 tests the fix.")
+        c1_block += ["- After a reset every arm rebooted into Kickgate's configuration, so a baseline's \"working\" after a reset reflects that (disclosed).", ""]
+    for name, title in (("campaign4", "the culprit scan's hard cases and the reset path"), ("campaign3", "the shipped image, with and without the security policy")):
+        cx = load(name)
+        if not cx:
+            continue
+        rows = {(r["arm"], r["fault"]): r for r in cx["table"]}
+        faults = sorted({r["fault"] for r in cx["table"]}, key=lambda f: (len(f), f))
+        fnames = {"H": "healthy", "F2": "one service livelocks", "F3": "runaway job, 30 s", "F3p": "runaway job that never ends",
+                  "F4": "watchdog driver killed", "F6": "two services wedge, no hog", "F7": "three-thread runaway job",
+                  "F8": "server hogging for a client", "F9": "unprivileged job that re-raises its priority",
+                  "F10": "busy but fair job (control: no scan)", "F11": "fault that survives reboots"}
+        vs = cx.get("verdicts") or {"B": cx["arm_B_verdict"]}
+        out += [f"### {name.replace('campaign', 'Campaign ')}: {cx['runs']} runs, {title}", "",
+                "| Fault | **Kickgate** | Kickgate with the security policy |", "|---|---|---|"]
+        for f in faults:
+            cells = []
+            for a in ("B", "S"):
+                v = (vs.get(a) or {}).get(f)
+                cells.append("–" if not v else f"{v['pass_runs']}/{v['runs']} meet the rule — {'pass' if v['pass'] else '**FAIL**'}")
+            out.append(f"| {fnames.get(f, f)} | " + " | ".join(cells) + " |")
+        out += ["", f"Rules and per-run outcomes: `docs/results-{name}.md`.", ""]
     c2 = load("campaign2")
     if c2:
         rows = {(r["arm"], r["fault"]): r for r in c2["table"]}
@@ -86,6 +96,7 @@ def main() -> int:
                 "Kickgate against its pre-registered rules: " +
                 ", ".join(f"{f} {x['pass_runs']}/{x['runs']} {'pass' if x['pass'] else 'FAIL'}" for f, x in sorted(v.items())) + "."]
         out.append("")
+    out += c1_block
     if o:
         out += ["### Driver oracle", "",
                 f"The clean-room i6300esb driver is accepted in **{o['reference_accepted']}/{o['reference_runs']}** runs; "
