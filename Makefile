@@ -61,6 +61,7 @@ test-host:
 	$(HOSTCC) -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -Ilib/kgate/include -o out/host/test_report tests/host/test_report.c lib/kgate/src/kgreport.c
 	out/host/test_report
 	python3 tests/host/test_oracle_mcp.py
+	python3 tests/host/test_operator_mcp.py
 
 clean:
 	rm -rf out

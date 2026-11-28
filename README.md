@@ -96,6 +96,7 @@ Behaviour checks alone catch 14/20 of the broken drivers and protocol checks alo
 | `drivers/qwdtd/` | `qwdtd`, a restartable resource manager serving `/dev/watchdog0` | yes |
 | `lib/kgate/` | `libkgate`, two calls for a service: `kg_register()`, `kg_progress()` | yes |
 | `kickgated/` | the supervisor: decision core (`ladder.c`, host-tested), culprit scan (`culprit.c`), durable records (`record.c`), daemon (`kickgated.c`) | — |
+| `tools/mcp/` | **operator MCP server**: an AI assistant can ask a fleet "which stations need attention, what happened, what should I do" — read-only by design; the station decides, the AI explains | yes |
 | `console/` | **Kickgate Console**: live fleet view (polls each station's kgwebd), recorded incidents replayed side by side, evidence. Static, offline, accessible | — |
 | `oracle/` | **qdrv-oracle**: accepts or rejects a QNX driver for a QEMU device from QEMU's own trace and events, with a device spec and a frozen suite of 20 broken drivers; also an **MCP server** so a coding agent can check the driver it writes (`oracle/README.md`) | yes |
 | `services/kgwebd/` | `kgwebd`, read-only HTTP telemetry per station: Prometheus `/metrics`, `/v1/status`, `/v1/why`, `/v1/history`, `/v1/cause`; priority 5, runs as an unprivileged user | yes |
