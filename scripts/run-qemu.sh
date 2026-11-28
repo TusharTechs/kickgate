@@ -9,6 +9,7 @@
 #   WDT_ACTION=pause|reset|none (default pause)
 #   TRACE=1                     enable pci_cfg_* / memory_region_ops_* tracing
 #   SSH_PORT=2222               host port forwarded to guest :22
+#   WEB_PORT=8177               host port forwarded to guest :8177 (kgwebd telemetry)
 set -euo pipefail
 disk="${1:?usage: run-qemu.sh <disk-image> [run-id]}"
 run_id="${2:-$(date +%Y%m%d-%H%M%S)}"
@@ -20,10 +21,11 @@ CPU="${CPU:-IvyBridge}"
 ICOUNT="${ICOUNT:-1}"
 WDT_ACTION="${WDT_ACTION:-pause}"
 SSH_PORT="${SSH_PORT:-2222}"
+WEB_PORT="${WEB_PORT:-8177}"
 
 args=(-cpu "$CPU" -m 2G -smp 1
       -drive "file=$disk,format=raw,if=ide"
-      -netdev "user,id=n0,hostfwd=tcp::${SSH_PORT}-:22" -device virtio-net-pci,netdev=n0
+      -netdev "user,id=n0,hostfwd=tcp::${SSH_PORT}-:22,hostfwd=tcp:127.0.0.1:${WEB_PORT}-:8177" -device virtio-net-pci,netdev=n0
       -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0
       -qmp "unix:$out/qmp.sock,server,nowait"
       -serial "file:$out/serial.log" -display none)

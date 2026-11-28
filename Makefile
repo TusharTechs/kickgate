@@ -13,9 +13,9 @@ CFLAGS  := -std=gnu11 -O2 -g -Wall -Wextra -Werror -Wshadow -Wconversion -Wno-si
 AR      := nto$(ARCH)-ar
 
 QWDT_SRC  := lib/qwdt/src/backend_i6300esb.c lib/qwdt/src/backend_soft.c lib/qwdt/src/qwdt_registry.c lib/qwdt/src/qwdt_client.c
-KGATE_SRC := lib/kgate/src/kgate.c
+KGATE_SRC := lib/kgate/src/kgate.c lib/kgate/src/kgreport.c
 
-BINS := $(OUT)/qwdtd $(OUT)/wdtctl $(OUT)/kickgated $(OUT)/kgctl $(OUT)/station-svc $(OUT)/hbkick
+BINS := $(OUT)/qwdtd $(OUT)/wdtctl $(OUT)/kickgated $(OUT)/kgctl $(OUT)/station-svc $(OUT)/hbkick $(OUT)/kgwebd
 
 all: $(BINS)
 
@@ -27,9 +27,13 @@ $(OUT)/libqwdt.a: $(QWDT_SRC) lib/qwdt/include/qwdt/qwdt.h | $(OUT)
 	for f in $(QWDT_SRC); do $(CC) $(CFLAGS) -c $$f -o $(OUT)/qwdt_$$(basename $$f .c).o || exit 1; done
 	$(AR) rcs $@ $(OUT)/qwdt_*.o
 
-$(OUT)/libkgate.a: $(KGATE_SRC) lib/kgate/include/kgate/kgate.h | $(OUT)
-	$(CC) $(CFLAGS) -c $(KGATE_SRC) -o $(OUT)/kgate.o
-	$(AR) rcs $@ $(OUT)/kgate.o
+$(OUT)/libkgate.a: $(KGATE_SRC) lib/kgate/include/kgate/kgate.h lib/kgate/include/kgate/kgreport.h | $(OUT)
+	rm -f $@ $(OUT)/kgate*.o
+	for f in $(KGATE_SRC); do $(CC) $(CFLAGS) -c $$f -o $(OUT)/kgate_$$(basename $$f .c).o || exit 1; done
+	$(AR) rcs $@ $(OUT)/kgate_*.o
+
+$(OUT)/kgwebd: services/kgwebd/kgwebd.c $(OUT)/libkgate.a
+	$(CC) $(CFLAGS) -o $@ $< $(OUT)/libkgate.a -lsocket
 
 $(OUT)/qwdtd: drivers/qwdtd/qwdtd.c $(OUT)/libqwdt.a
 	$(CC) $(CFLAGS) -o $@ $< $(OUT)/libqwdt.a -lpci -lsecpol
@@ -54,6 +58,8 @@ test-host:
 	mkdir -p out/host
 	$(HOSTCC) -std=c11 -Wall -Wextra -Werror -Ikickgated -o out/host/test_ladder tests/host/test_ladder.c kickgated/ladder.c
 	out/host/test_ladder
+	$(HOSTCC) -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -Ilib/kgate/include -o out/host/test_report tests/host/test_report.c lib/kgate/src/kgreport.c
+	out/host/test_report
 	python3 tests/host/test_oracle_mcp.py
 
 clean:

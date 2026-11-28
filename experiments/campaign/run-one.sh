@@ -9,7 +9,7 @@ id="$camp-$arm-$fault-s$seed"
 rd="$here/run/$camp/$id"
 rm -rf "$rd"; mkdir -p "$rd"
 cp "$here/run/image-kg/output/disk-qemu" "$rd/disk.raw"
-export SSH_PORT=$port MACHINE=pc ICOUNT=1 WDT_ACTION=reset TRACE=0
+export SSH_PORT=$port WEB_PORT=$((port + 6000)) MACHINE=pc ICOUNT=1 WDT_ACTION=reset TRACE=0
 "$here/scripts/run-qemu.sh" "$rd/disk.raw" "$camp/$id" > "$rd/qemu-stdout.txt" 2>&1 &
 ssh_t() { SSH_PORT=$port "$here/scripts/tssh.sh" "$@"; }
 boots() { grep -c "Startup complete" "$rd/serial.log" 2>/dev/null || true; }

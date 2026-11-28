@@ -7,4 +7,5 @@
 [uid=0 gid=0 perms=0755] bin/kgctl=/work/out/x86_64/kgctl
 [uid=0 gid=0 perms=0755] bin/station-svc=/work/out/x86_64/station-svc
 [uid=0 gid=0 perms=0755] bin/hbkick=/work/out/x86_64/hbkick
+[uid=0 gid=0 perms=0755] bin/kgwebd=/work/out/x86_64/kgwebd
 [uid=0 gid=0 perms=0644] etc/kickgate.conf=/work/image/kickgate.conf

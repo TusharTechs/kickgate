@@ -18,6 +18,15 @@
     <SLM:waitfor wait="pathname">/dev/kickgate</SLM:waitfor>
   </SLM:component>
 
+  <!-- read-only HTTP telemetry (metrics, status, why, history, cause); priority 5, below
+       every supervised service; drops root after binding -->
+  <SLM:component name="kgwebd">
+    <SLM:depend state="stateless">network-init</SLM:depend>
+    <SLM:depend state="stateless">kickgated</SLM:depend>
+    <SLM:command>/system/bin/kgwebd</SLM:command>
+    <SLM:args>-p 8177 -P 5 -u qnxuser -C</SLM:args>
+  </SLM:component>
+
   <!-- demo remote-station services (libkgate clients) -->
   <SLM:component name="sampler">
     <SLM:depend state="stateless">root-fs</SLM:depend>
