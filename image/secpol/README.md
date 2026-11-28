@@ -9,7 +9,7 @@
 | `kg_kgwebd_t` | telemetry | runs as non-root, may switch only to uid/gid 1000, may connect only to kickgated and the network stack |
 | `kg_station_t` | station services | run as non-root (uid 1000), may connect only to kickgated |
 
-On every image, the kernel (`procnto -P 30`) also refuses priority 30 or above to any unprivileged process, so no ordinary program can take the CPU from kickgated (40) or the watchdog driver (50). Under the policy, root processes need an explicit `priority` grant too.
+Every image also starts procnto with `-P 30`, its option that caps the priority unprivileged processes may use, below kickgated (40) and the watchdog driver (50). Under the policy, root processes too must be granted `priority` to run above that.
 
 ## How the policy was made
 
@@ -22,12 +22,6 @@ On every image, the kernel (`procnto -P 30`) also refuses priority 30 or above t
 
 Run the script again after changing what a component does. `secpolused.custom` (in `image/snippets/`) declares the priorities that must exist above the `-P 30` cap.
 
-## Checked in secure mode (QEMU)
+## Kickgate on the secure image (QEMU)
 
-- All components start, and the station works.
-- The CPU hog is found and demoted with nothing restarted.
-- A killed watchdog driver is restarted by slm and adopts the running timer.
-- A crashed service is restarted.
-- An unprivileged process asking for priority 45 is refused.
-
-The campaigns in `results/` ran without a policy.
+What we checked is Kickgate's own behaviour on this image: every Kickgate component starts and the station works; a CPU hog is named and demoted with nothing restarted; a killed watchdog driver is restarted by slm and adopts the running timer; a crashed service is restarted. Campaign 3 (`scenarios/campaign3/`) measures Kickgate on this image against pre-registered rules. The earlier campaigns ran without the policy.

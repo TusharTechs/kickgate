@@ -1,9 +1,9 @@
 /*
  * Durable records (see record.h).
  *
- * E1 showed that a record written with fsync + rename alone was missing after a
- * watchdog reset on the qnx6 /data partition in 5 of 5 runs; adding the directory
- * fsync and a filesystem commit made it survive in 5 of 5.
+ * The procedure: write a temporary file, fsync it, rename it into place, fsync the
+ * directory, commit the filesystem. E1b checked it end to end across a watchdog
+ * reset (docs/lab-log.md).
  *
  * SPDX-License-Identifier: Apache-2.0
  */

@@ -54,6 +54,8 @@ def main() -> int:
                        "starved service instead of the job that held the CPU. It was first reported as a pass under a looser "
                        f"reading; see the corrections in `docs/results-{c['campaign']}.md`. "
                        "Campaign 2 tests the fix: a culprit scan that names and demotes the job before anything is restarted.")
+        out.append("After a hardware reset every arm rebooted into Kickgate's configuration, so the conventional kicker's "
+                   "\"working\" after a reset reflects that (campaign-1 disclosure).")
         out.append("")
     c2 = load("campaign2")
     if c2:
@@ -91,7 +93,7 @@ def main() -> int:
                 "(judged only from QEMU's trace and watchdog events)."]
         if lr is not None:
             out.append(f"Linux's in-tree driver on the same emulated device is {'accepted' if lr.get('accepted') else 'rejected'} "
-                       "under the same spec, an independent check that the spec is not tailored to our driver.")
+                       "under the same spec: a calibration point from a driver we did not write (the spec was corrected once after Linux's driver was first rejected; see `docs/results-oracle1.md`).")
         beh = sum(1 for m in o["mutants"] if any(r.startswith("B") for r in m["rules"]))
         pro = sum(1 for m in o["mutants"] if any(r.startswith("P") for r in m["rules"]))
         out.append(f"Behaviour checks alone catch {beh}/{len(o['mutants'])} of the broken drivers and protocol checks alone "

@@ -7,7 +7,7 @@ Two public cases show the two gaps Kickgate closes. They are cited for the *clas
 Reporting on the 2013 Bookout v. Toyota trial described how the engine controller's watchdog was serviced. In that account, based on the analysis of the plaintiffs' expert Michael Barr, "the watchdog was satisfied by nothing more than a timer-tick interrupt service routine". So in most scenarios where a task failed, the interrupt kept running and the watchdog never reset the controller.
 Source: M. Dunn, *Toyota's killer firmware: Bad design and its consequences*, EDN, 28 October 2013 (secondary reporting, not the trial record).
 
-**What Kickgate does instead.** The hardware watchdog is kicked only while every critical service proves *progress*. Each service reports a work counter that must advance, which a timer or a heartbeat thread cannot fake. In campaign 1, with a livelocked or wedged service, a conventional kicker kept kicking and the station was not working at the end of any of 10/10 runs. Kickgate had it working again in 10/10 (`docs/results-campaign1.md`).
+**What Kickgate does instead.** The hardware watchdog is kicked only while every critical service proves *progress*. Each service reports, from its own work loop, a work counter that must advance; a timer or a heartbeat thread does not produce that report. In campaign 1, with a livelocked or wedged service, a conventional kicker kept kicking and the station was not working at the end of any of 10/10 runs. Kickgate had it working again in 10/10 (`docs/results-campaign1.md`).
 
 ## 2. A reset that hides why it happened
 

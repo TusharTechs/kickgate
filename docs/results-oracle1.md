@@ -14,8 +14,8 @@ Broken drivers rejected: **20/20**
 | m05 | enable before the timers are preloaded | yes | P5 |
 | m06 | sets the lock bit (timer can never be stopped) | yes | P4 |
 | m07 | kick written to the wrong register offset | yes | B1, P7, P8 |
-| m08 | enable issued as a 32-bit configuration write | yes | B2, P2, P8 |
-| m09 | config register issued as a 32-bit configuration write | yes | P2 |
+| m08 | enable written with a non-exact-width access | yes | B2, P2, P8 |
+| m09 | config register written with a non-exact-width access | yes | P2 |
 | m10 | timer2 never preloaded | yes | B2, P5 |
 | m11 | timer preloads written as 16-bit | yes | B2, P2 |
 | m12 | every kick also clears the previous-reboot flag | yes | P3 |
@@ -27,3 +27,5 @@ Broken drivers rejected: **20/20**
 | m18 | kick is a no-op after the first | yes | B1, B2, P8 |
 | m19 | open stops a running timer | yes | P8 |
 | m20 | timeout truncated to 16 bits before conversion | yes | B2 |
+
+Mutant labels m08 and m09 were reworded on 2026-11-29 to describe the access the mutant makes (non-exact width); their substitutions and verdicts are unchanged.

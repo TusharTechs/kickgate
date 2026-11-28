@@ -23,7 +23,7 @@ Environment bring-up and experiment results, newest last. Times are local (IST).
 ## 2026-11-21 — E1 bring-up findings
 1. Our probe crashed until its thread requested I/O privilege with `ThreadCtl(_NTO_TCTL_IO_LEVEL, _NTO_IO_LEVEL_1)`, the documented requirement for a process that accesses x86 configuration space or I/O ports (a defect in our probe, found with the SDK debugger on a core file).
 2. First harness run: the watchdog never armed. The probe's `pci_device_cfg_wr8/16()` calls passed a NULL read-back pointer and the return codes were not checked; the QEMU trace showed no configuration writes at 0x60/0x68. Fixed by checking every return code.
-3. With the writes succeeding, the watchdog still never expired. QEMU's i6300esb model acts on its configuration registers only for an exact-width access (16-bit at 0x60, 8-bit at 0x68) and otherwise stores the value as ordinary configuration bytes; the QEMU I/O-port trace showed our writes arriving at a different width, so the timer was never started.
+3. With the writes succeeding, the watchdog still never expired. QEMU's i6300esb model acts on its configuration registers only for an exact-width access (16-bit at 0x60, 8-bit at 0x68) and otherwise stores the value as ordinary configuration bytes (QEMU source, v11.1.3). Our probe's first access path did not start the model's timer.
 4. The probe now issues exact-width configuration cycles itself (configuration mechanism #1 ports, interrupts disabled for the two-step access) for those two registers. With this change the model reports its stage-1 expiry and QEMU pauses the guest with status `watchdog`.
 
 ## 2026-11-21 — E1 verdict (thresholds: `scenarios/e1/thresholds.toml`, committed before the runs)
@@ -35,8 +35,8 @@ Target: QNX OS 8.0.0 x86_64 in QEMU 11.1.3, TCG, `-icount shift=0,sleep=off`, `-
 | 2 register protocol | **5/5** | every run: config writes at 0x60 and 0x68; 46 reload writes, all 16-bit, each preceded by 0x80, 0x86 (`run/e1-pause-*/trace-verdict.json`) |
 | 3a no event while kicking | **5/5** | 45 kicks every 500 ms (11.4 timeout periods), no WATCHDOG event |
 | 3b one event after kicks stop | **5/5** | exactly one WATCHDOG event per run; each run's 100 ms-resolution bracket for the expiry overlaps the window 1966–2949 ms after the last kick (run 2's bracket, 1870–1980 ms, overlaps it only at its upper end, so containment is not shown at this resolution) |
-| 4 reset + record (E1) | **0/5** | guest rebooted and the device previous-reboot flag was set in 5/5, but the record file was missing after reboot in 5/5 |
-| 4 reset + record (E1b) | **5/5** | same thresholds; probe now fsyncs the directory and calls `sync()` after the atomic rename; record intact and previous-reboot flag set in 5/5 |
+| 4 reset + record (E1) | **0/5** | guest rebooted and the device previous-reboot flag was set in 5/5, but our first record procedure (write, fsync, rename) did not leave the record in place in 5/5 |
+| 4 reset + record (E1b) | **5/5** | same thresholds; our record procedure now also fsyncs the directory and calls `sync()` after the rename; record intact and previous-reboot flag set in 5/5 |
 
 Decision: criteria 1–3 pass, so the kill rule does not fire. **Kickgate proceeds.** Results: `results/e1.json` (E1, including the 0/5), `results/e1b.json` (E1b).
 
@@ -45,7 +45,7 @@ Corrections made while analysing (disclosed):
 - The QMP logger lost its connection across a guest reset; it now reconnects, and reset runs detect the reboot from the serial console as the threshold defines.
 
 Lessons that carry into Kickgate:
-1. The reset-cause record must make the rename durable (directory fsync + filesystem commit), or the record of why the machine reset is lost by the reset itself.
+1. Kickgate's record procedure is: write a temporary file, fsync, rename, fsync the directory, commit the filesystem. E1b checked this procedure end to end across a watchdog reset.
 2. Exact-width configuration cycles are required for this device model; the driver keeps a library-path mode so the oracle can show the difference.
 
 ## 2026-11-21 — Kickgate core on QNX 8.0 (development runs, not the pre-registered campaign)

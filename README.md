@@ -28,7 +28,7 @@ This boot (1)
 
 **Three ideas**
 
-1. **Kick only on proof of progress.** The hardware watchdog is kicked only while every critical service shows that its work counter is advancing. A timer, or a thread that is merely alive, cannot keep a broken station "healthy".
+1. **Kick only on proof of progress.** The hardware watchdog is kicked only while every critical service reports, from its own work loop, a work counter that keeps advancing. A timer or a thread that is merely alive does not produce that report. (It is cooperative: an advancing counter shows the loop is running, not that its output is correct.)
 2. **Find the culprit before restarting anything.** When several services stop at once, the usual reason is something above them taking the CPU. kickgated samples every thread's running time through `/proc`, names the thread responsible and lowers its priority. Restarts come only if that does not help.
 3. **Reset last, and never lose the reason.** If the ladder of restarts fails, Kickgate saves the cause durably, then stops kicking, and the hardware resets the machine. The next boot reports why. After three watchdog resets in a row it stops resetting and keeps the healthy services running (degraded mode).
 
@@ -67,6 +67,7 @@ Functional outcomes of Kickgate on QNX OS 8.0 x86_64 in QEMU (TCG with `-icount`
 
 False resets in healthy runs, all arms: **0**. Kickgate against its pre-registered rules, read literally: F1 10/10, F2 10/10, F3 0/10, F4 10/10, F5 10/10, H 10/10.
 **F3 fails:** the runaway job is stopped by a reset, but the recorded cause names a starved service instead of the job that held the CPU. It was first reported as a pass under a looser reading; see the corrections in `docs/results-campaign1.md`. Campaign 2 tests the fix: a culprit scan that names and demotes the job before anything is restarted.
+After a hardware reset every arm rebooted into Kickgate's configuration, so the conventional kicker's "working" after a reset reflects that (campaign-1 disclosure).
 
 ### Campaign 2: 80 runs — a CPU hog above the services, and controls
 
@@ -83,7 +84,7 @@ False resets in healthy runs, all arms: **0**. Kickgate against its pre-register
 ### Driver oracle
 
 The clean-room i6300esb driver is accepted in **30/30** runs; **20/20** frozen broken drivers are rejected (judged only from QEMU's trace and watchdog events).
-Linux's in-tree driver on the same emulated device is accepted under the same spec, an independent check that the spec is not tailored to our driver.
+Linux's in-tree driver on the same emulated device is accepted under the same spec: a calibration point from a driver we did not write (the spec was corrected once after Linux's driver was first rejected; see `docs/results-oracle1.md`).
 Behaviour checks alone catch 14/20 of the broken drivers and protocol checks alone 18/20; the combination is needed to catch all of them. Several bugs (for example setting the sticky lock bit, or erasing the previous-reset flag on every kick) behave correctly in a watchdog test and are visible only in the register protocol.
 
 <!-- results:end -->
@@ -146,7 +147,7 @@ On Apple silicon the SDP host tools run in an x86_64 Linux container (`tools/sdp
 
 - Everything here runs in QEMU. Nothing is claimed about hard real-time behaviour on hardware or about physical safety.
 - The Intel 6300ESB exists here only as QEMU's model. Other watchdogs (Intel TCO, the Raspberry Pi 5 PM watchdog) fit the same backend interface but are **untested**.
-- A program running **above** kickgated's priority (40) can starve kickgated itself; the hardware watchdog then still resets the machine, but no cause is saved. The image prevents this for every unprivileged process: the kernel refuses them priority 30 or above (`procnto -P 30`). Only root processes, and under the security policy only types granted it, can run that high.
+- A program running **above** kickgated's priority (40) can starve kickgated itself; the hardware watchdog then still resets the machine, but no cause is saved. The image starts procnto with `-P 30`, its option that caps the priority unprivileged processes may use, so only root processes (and, under the security policy, only types granted it) can be configured that high.
 - The culprit scan lowers the priority of the thread that used the CPU most. It does not stop the program, and it does not resolve priority inversion on a mutex; QNX mutexes provide priority inheritance for that.
 - The station services and kgwebd run as an unprivileged user; qwdtd and kickgated run as root. `tools/build-image.sh secure` enforces a QNX security policy (`image/secpol/`) in which each runs under its own type with only the privileges it used. The campaigns ran without the policy.
 - The watchdog backend issues PCI configuration cycles through ports 0xCF8/0xCFC and is safe only on one CPU (`lib/qwdt/PROVENANCE.md`).

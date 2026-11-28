@@ -3986,7 +3986,7 @@ window.KICKGATE_REPLAY = {
    },
    {
     "id": "m08",
-    "bug": "enable issued as a 32-bit configuration write",
+    "bug": "enable written with a non-exact-width access",
     "rejected": true,
     "rules": [
      "B2",
@@ -3997,7 +3997,7 @@ window.KICKGATE_REPLAY = {
    },
    {
     "id": "m09",
-    "bug": "config register issued as a 32-bit configuration write",
+    "bug": "config register written with a non-exact-width access",
     "rejected": true,
     "rules": [
      "P2"
