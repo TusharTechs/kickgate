@@ -61,7 +61,7 @@ int main(int argc, char **argv)
         case 's': secs = atof(optarg); break;
         case 'r': reassert = 1; break;
         case 'd': duty = atoi(optarg); if (duty < 1) duty = 1; if (duty > 100) duty = 100; break;
-        default: fprintf(stderr, "usage: logpack [-p prio] [-t threads] [-s seconds] [-r] [-d duty%]\n"); return 2;
+        default: fprintf(stderr, "usage: logpack [-p prio] [-t threads] [-s seconds] [-r] [-d duty_percent]\n"); return 2;
         }
     }
     if (threads < 1) threads = 1;
