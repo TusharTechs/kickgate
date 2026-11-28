@@ -1,0 +1,46 @@
+# Host-side checks on every push. The QNX build and the QEMU experiments need a QNX
+# licence and SDP 8.0, which CI does not have: they run on a developer machine
+# (tools/build-image.sh, experiments/), and their results are committed under results/.
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decision core, reports and MCP servers
+        run: make test-host HOSTCC=${{ matrix.cc }}
+      - name: Same tests under AddressSanitizer and UndefinedBehaviorSanitizer
+        run: make test-sanitize HOSTCC=${{ matrix.cc }}
+  fuzz:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: libFuzzer, 60 s per target (ladder safety properties, report parser)
+        run: make fuzz FUZZ_SECONDS=60
+  analyze:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: clang static analyzer on the OS-independent code
+        run: make analyze-host HOSTCC=clang 2>&1 | tee analyzer.txt && ! grep -q "warning:" analyzer.txt
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python compiles (oracle, MCP servers, experiment tools)
+        run: python3 -m py_compile oracle/*.py oracle/mutants/*.py tools/*.py tools/mcp/*.py experiments/*/*.py tests/host/*.py
+      - name: Console script parses
+        run: node -e "new Function(require('fs').readFileSync('console/app.js','utf8'))"
+      - name: Shell scripts (errors only)
+        run: shellcheck -S error scripts/*.sh tools/*.sh console/open.sh experiments/*/*.sh tests/target/*.sh
+      - name: Oracle verdicts reproduce from the device spec
+        run: python3 tests/host/test_oracle_mcp.py

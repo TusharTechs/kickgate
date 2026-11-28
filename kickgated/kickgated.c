@@ -284,8 +284,16 @@ static void starvation(const kg_action_t *a)
 
 static void perform(const kg_action_t *a)
 {
-    const kg_svc_t *s = a->svc >= 0 ? &st.svc[a->svc] : NULL;
     char stalled[256];
+    if (a->kind == KG_ACT_STARVATION) { starvation(a); return; }
+    if (a->kind == KG_ACT_STARVATION_CLEARED) {
+        names_json(a->stalled_mask, stalled, sizeof stalled);
+        hist("\"event\":\"simultaneous-stall-cleared\",\"services\":%s,\"after_ms\":%" PRIu64 ",\"hardware_reset\":false",
+             stalled, a->stalled_ms);
+        return;
+    }
+    if (a->svc < 0 || a->svc >= st.nsvc) { logm("ignoring %s without a service", kg_act_name(a->kind)); return; }
+    const kg_svc_t *s = &st.svc[a->svc];
     switch (a->kind) {
     case KG_ACT_RESTART_SVC:
         hist("\"event\":\"restart-service\",\"service\":\"%s\",\"stalled_ms\":%" PRIu64 ",\"attempt\":%u",
@@ -307,13 +315,7 @@ static void perform(const kg_action_t *a)
     case KG_ACT_RECOVERED:
         hist("\"event\":\"recovered\",\"service\":\"%s\",\"at_rung\":\"%s\"", s->name, kg_rung_name(a->rung));
         break;
-    case KG_ACT_STARVATION:
-        starvation(a);
-        break;
-    case KG_ACT_STARVATION_CLEARED:
-        names_json(a->stalled_mask, stalled, sizeof stalled);
-        hist("\"event\":\"simultaneous-stall-cleared\",\"services\":%s,\"after_ms\":%" PRIu64 ",\"hardware_reset\":false",
-             stalled, a->stalled_ms);
+    default:
         break;
     }
 }

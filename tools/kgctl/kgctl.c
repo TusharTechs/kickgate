@@ -114,14 +114,13 @@ int main(int argc, char **argv)
         snprintf(path, sizeof path, "%s/history.jsonl", dir);
         if (argc < 3) return cat(path);
         int want = atoi(argv[2]);
-        FILE *f = fopen(path, "r");
-        if (!f) { perror(path); return 1; }
-        char *lines[256] = { 0 };
-        char line[1024];
-        int n = 0;
-        while (fgets(line, sizeof line, f)) { free(lines[n % 256]); lines[n % 256] = strdup(line); n++; }
-        fclose(f);
-        for (int i = n > want ? n - want : 0; i < n; i++) fputs(lines[i % 256], stdout);
+        if (want < 1) want = 1;
+        if (want > 100000) want = 100000;
+        if (access(path, R_OK) != 0) { perror(path); return 1; }
+        char **lines;
+        int n = kgr_load_lines(path, &lines, want, NULL);
+        for (int i = 0; i < n; i++) fputs(lines[i], stdout);
+        kgr_free_lines(lines, n);
         return 0;
     }
     if (strcmp(cmd, "cause") == 0) {

@@ -63,10 +63,45 @@ test-host:
 	python3 tests/host/test_oracle_mcp.py
 	python3 tests/host/test_operator_mcp.py
 
+# Host tests again under AddressSanitizer and UndefinedBehaviorSanitizer.
+SAN := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1
+test-sanitize:
+	mkdir -p out/san
+	$(HOSTCC) -std=c11 $(SAN) -Wall -Wextra -Werror -Ikickgated -o out/san/test_ladder tests/host/test_ladder.c kickgated/ladder.c
+	out/san/test_ladder
+	$(HOSTCC) -std=c11 -D_POSIX_C_SOURCE=200809L $(SAN) -Wall -Wextra -Werror -Ilib/kgate/include -o out/san/test_report tests/host/test_report.c lib/kgate/src/kgreport.c
+	out/san/test_report
+
+# Fuzzing. With libFuzzer (clang on Linux): make fuzz FUZZ_SECONDS=60.
+# Anywhere else: make fuzz-smoke (seeded random inputs under the sanitizers).
+FUZZ_SECONDS ?= 30
+fuzz:
+	mkdir -p out/fuzz/corpus-ladder out/fuzz/corpus-report
+	clang -std=c11 -fsanitize=fuzzer,address,undefined -g -O1 -Ikickgated -o out/fuzz/fuzz_ladder tests/fuzz/fuzz_ladder.c kickgated/ladder.c
+	clang -std=c11 -D_POSIX_C_SOURCE=200809L -fsanitize=fuzzer,address,undefined -g -O1 -Ilib/kgate/include -o out/fuzz/fuzz_report tests/fuzz/fuzz_report.c lib/kgate/src/kgreport.c
+	out/fuzz/fuzz_ladder -max_total_time=$(FUZZ_SECONDS) out/fuzz/corpus-ladder
+	out/fuzz/fuzz_report -max_total_time=$(FUZZ_SECONDS) out/fuzz/corpus-report
+fuzz-smoke:
+	mkdir -p out/fuzz
+	$(HOSTCC) -std=c11 $(SAN) -Ikickgated -o out/fuzz/smoke_ladder tests/fuzz/fuzz_ladder.c tests/fuzz/standalone.c kickgated/ladder.c
+	$(HOSTCC) -std=c11 -D_POSIX_C_SOURCE=200809L $(SAN) -Ilib/kgate/include -o out/fuzz/smoke_report tests/fuzz/fuzz_report.c tests/fuzz/standalone.c lib/kgate/src/kgreport.c
+	out/fuzz/smoke_ladder -n 300000
+	out/fuzz/smoke_report -n 300000
+
+# Static analysis: clang's analyzer on the OS-independent code (host), and GCC's
+# -fanalyzer on everything that runs on QNX (inside the SDP environment: qcc is gcc 12).
+analyze-host:
+	$(HOSTCC) --analyze -Xanalyzer -analyzer-output=text -std=c11 -Ikickgated kickgated/ladder.c
+	$(HOSTCC) --analyze -Xanalyzer -analyzer-output=text -std=c11 -D_POSIX_C_SOURCE=200809L -Ilib/kgate/include lib/kgate/src/kgreport.c
+analyze:
+	for f in kickgated/kickgated.c kickgated/ladder.c kickgated/record.c kickgated/culprit.c drivers/qwdtd/qwdtd.c \
+	         services/kgwebd/kgwebd.c services/station/station-svc.c tools/kgctl/kgctl.c $(QWDT_SRC) $(KGATE_SRC); do \
+	  $(CC) $(CFLAGS) -fanalyzer -c $$f -o /dev/null || exit 1; done
+
 clean:
 	rm -rf out
 
-.PHONY: all clean test-host
+.PHONY: all clean test-host test-sanitize fuzz fuzz-smoke analyze analyze-host
 
 # qdrv-oracle exercise binaries: the reference backend and each frozen mutant
 ORACLE_OUT := out/oracle

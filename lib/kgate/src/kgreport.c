@@ -305,6 +305,11 @@ void kgr_metrics(FILE *o, const char *station, const char *st, char *const *line
 
 /* ------------------------------------------------------------- history */
 
+static void reverse(char **a, int i, int j)
+{
+    for (; i < j; i++, j--) { char *t = a[i]; a[i] = a[j]; a[j] = t; }
+}
+
 int kgr_load_lines(const char *path, char ***out, int max, long *total)
 {
     *out = NULL;
@@ -315,11 +320,13 @@ int kgr_load_lines(const char *path, char ***out, int max, long *total)
     if (ring == NULL) { fclose(f); return 0; }
     char line[1024];
     long n = 0;
-    while (fgets(line, sizeof line, f)) {
+    int more = 1;
+    while (more && fgets(line, sizeof line, f) != NULL) {
         size_t len = strlen(line);
-        if (len > 0 && line[len - 1] != '\n' && !feof(f)) {   /* overlong line: skip the rest */
+        if (len > 0 && line[len - 1] != '\n') {             /* overlong (or last) line: skip the rest */
             int c;
-            while ((c = fgetc(f)) != EOF && c != '\n') {}
+            do c = fgetc(f); while (c != EOF && c != '\n');
+            if (c == EOF) more = 0;
         }
         free(ring[n % max]);
         ring[n % max] = strdup(line);
@@ -328,11 +335,13 @@ int kgr_load_lines(const char *path, char ***out, int max, long *total)
     fclose(f);
     if (total != NULL) *total = n;
     int count = n < max ? (int)n : max;
-    char **lines = calloc((size_t)(count ? count : 1), sizeof *lines);
-    if (lines == NULL) { for (int i = 0; i < max; i++) free(ring[i]); free(ring); return 0; }
-    for (int i = 0; i < count; i++) lines[i] = ring[(n - count + i) % max];
-    free(ring);
-    *out = lines;
+    if (n > max) {                       /* oldest line is at n % max: rotate it to the front */
+        int k = (int)(n % max);
+        reverse(ring, 0, k - 1);
+        reverse(ring, k, max - 1);
+        reverse(ring, 0, max - 1);
+    }
+    *out = ring;                         /* the first `count` entries; the rest are NULL */
     return count;
 }
 
