@@ -145,7 +145,7 @@ On Apple silicon the SDP host tools run in an x86_64 Linux container (`tools/sdp
 - The station services and kgwebd run as an unprivileged user; qwdtd and kickgated run as root. `tools/build-image.sh secure` enforces a QNX security policy (`image/secpol/`) in which each runs under its own type with only the privileges it used. The campaigns ran without the policy.
 - The watchdog backend issues PCI configuration cycles through ports 0xCF8/0xCFC and is safe only on one CPU (`lib/qwdt/PROVENANCE.md`).
 - `kgwebd` is read-only but unauthenticated, and in the demo it listens on all interfaces with CORS on. It shows service names, pids and process names. On a real station, bind it (`-a`) to a management network.
-- The culprit scan samples for 200 ms, and acts only if one process used at least half of that interval above the services' priority. A slow leak of CPU that never reaches that share is left to the restart ladder.
+- The culprit scan samples over a fifth of a second (configurable), and acts only if one process used at least half of that interval above the services' priority. A slow leak of CPU that never reaches that share is left to the restart ladder.
 - The oracle's behavioural signals come from QEMU's model; its frozen broken-driver suite makes it partially independent of the driver author, not of the emulator.
 
 ## Licence
