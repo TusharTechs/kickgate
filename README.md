@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
+    <img alt="Kickgate" src="docs/brand/logo-light.svg" height="64">
+  </picture>
+</p>
+
 # Kickgate
 
 **When a service on an unattended QNX box stops working, Kickgate finds out why, fixes what it can, and resets the machine only as a last resort, with the reason saved.**
