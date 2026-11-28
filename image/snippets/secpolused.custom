@@ -1,0 +1,17 @@
+# Kickgate: abilities declared up front for policy generation (mkqnximage local/snippets).
+# procnto runs with -P 30, so no unprivileged process can run at priority 30 or above;
+# the processes that must run above every supervised service get it explicitly.
+# slm launches components at their configured priorities.
+type slm_t;
+type kg_kickgated_t;
+type kg_qwdtd_t;
+
+allow slm_t self:ability {
+    priority:30-63
+};
+allow kg_kickgated_t self:ability {
+    priority:40
+};
+allow kg_qwdtd_t self:ability {
+    priority:50
+};

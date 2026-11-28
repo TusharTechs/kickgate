@@ -116,6 +116,7 @@ Behaviour checks alone catch 14/20 of the broken drivers and protocol checks alo
 | Timer pulses at a chosen priority (`pulse_attach`, `message_connect`, `SIGEV_PULSE_INIT`, `timer_create`), `SCHED_FIFO`, `mlockall` | `kickgated/kickgated.c`: `main`, `on_tick` |
 | System Launch and Monitor: components, dependencies, restart, runtime control via `/dev/slm` | `image/snippets/slm.custom`; `kickgated/kickgated.c`: `slm_cmd`, `restart_group` |
 | RAM-backed `/dev/shmem` (daemon state that must not survive a reboot) and durable qnx6 writes (cause that must) | `drivers/qwdtd/qwdtd.c`: `state_save`; `kickgated/record.c`: `kg_durable_write` |
+| Security policies: a type per component (`<SLM:type>`), a policy recorded by `secpolgenerate` and enforced in secure mode; `procnto -P 30` caps unprivileged priority below the supervisor | `image/secpol/kickgate.secpol`, `image/snippets/slm.custom`, `tools/secpol-generate.sh`, `tools/build-image.sh` |
 | Networking through io-sock (BSD sockets, per-connection timeouts), dropping root after `bind` (`setuid` to `qnxuser`), `SCHED_RR` at priority 5 | `services/kgwebd/kgwebd.c`: `main`, `serve` |
 | Image customisation with `mkqnximage` (slm boot, system files) | `tools/build-image.sh`, `image/snippets/` |
 | `/proc` process and thread inspection (`DCMD_PROC_TIDSTATUS`: per-thread priority and running time; `DCMD_PROC_MAPDEBUG_BASE`: executable name) and `SchedSet` on another process's thread | `kickgated/culprit.c`: `kg_find_culprit`, `kg_demote` |
@@ -145,9 +146,9 @@ On Apple silicon the SDP host tools run in an x86_64 Linux container (`tools/sdp
 
 - Everything here runs in QEMU. Nothing is claimed about hard real-time behaviour on hardware or about physical safety.
 - The Intel 6300ESB exists here only as QEMU's model. Other watchdogs (Intel TCO, the Raspberry Pi 5 PM watchdog) fit the same backend interface but are **untested**.
-- A program running **above** kickgated's priority (40) can starve kickgated itself. The hardware watchdog then still resets the machine, but no cause is saved and no culprit is named. Priorities above the supervisor should be reserved for code that is trusted not to spin.
+- A program running **above** kickgated's priority (40) can starve kickgated itself; the hardware watchdog then still resets the machine, but no cause is saved. The image prevents this for every unprivileged process: the kernel refuses them priority 30 or above (`procnto -P 30`). Only root processes, and under the security policy only types granted it, can run that high.
 - The culprit scan lowers the priority of the thread that used the CPU most. It does not stop the program, and it does not resolve priority inversion on a mutex; QNX mutexes provide priority inheritance for that.
-- All Kickgate processes run as root in the demo image. Kick ownership and the name allow-list stop accidents and impersonation by other clients, but not a hostile root process; a production image would add a security policy (`secpol`).
+- The station services and kgwebd run as an unprivileged user; qwdtd and kickgated run as root. `tools/build-image.sh secure` enforces a QNX security policy (`image/secpol/`) in which each runs under its own type with only the privileges it used. The campaigns ran without the policy.
 - The watchdog backend issues PCI configuration cycles through ports 0xCF8/0xCFC and is safe only on one CPU (`lib/qwdt/PROVENANCE.md`).
 - The oracle's behavioural signals come from QEMU's model; its frozen broken-driver suite makes it partially independent of the driver author, not of the emulator.
 
