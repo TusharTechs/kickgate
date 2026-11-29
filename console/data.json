@@ -278,6 +278,7 @@
      "pass_literal": true
     }
    },
+   "verdicts": null,
    "false_resets_in_healthy_runs": 0,
    "scenarios": [
     {
@@ -2119,7 +2120,8 @@
      "with_scan": 0,
      "demoted_culprit": 0,
      "meets_B_rule": 0,
-     "incomplete": 0
+     "incomplete": 0,
+     "fault_drew_reaction": 0
     },
     {
      "arm": "A40",
@@ -2131,7 +2133,8 @@
      "with_scan": 0,
      "demoted_culprit": 0,
      "meets_B_rule": 0,
-     "incomplete": 0
+     "incomplete": 0,
+     "fault_drew_reaction": 0
     },
     {
      "arm": "A40",
@@ -2143,7 +2146,8 @@
      "with_scan": 0,
      "demoted_culprit": 0,
      "meets_B_rule": 5,
-     "incomplete": 0
+     "incomplete": 0,
+     "fault_drew_reaction": 0
     },
     {
      "arm": "B",
@@ -2155,7 +2159,8 @@
      "with_scan": 0,
      "demoted_culprit": 0,
      "meets_B_rule": 10,
-     "incomplete": 0
+     "incomplete": 0,
+     "fault_drew_reaction": 10
     },
     {
      "arm": "B",
@@ -2167,7 +2172,8 @@
      "with_scan": 10,
      "demoted_culprit": 10,
      "meets_B_rule": 10,
-     "incomplete": 0
+     "incomplete": 0,
+     "fault_drew_reaction": 10
     },
     {
      "arm": "B",
@@ -2179,7 +2185,8 @@
      "with_scan": 10,
      "demoted_culprit": 10,
      "meets_B_rule": 10,
-     "incomplete": 0
+     "incomplete": 0,
+     "fault_drew_reaction": 10
     },
     {
      "arm": "B",
@@ -2191,7 +2198,8 @@
      "with_scan": 10,
      "demoted_culprit": 0,
      "meets_B_rule": 10,
-     "incomplete": 0
+     "incomplete": 0,
+     "fault_drew_reaction": 10
     },
     {
      "arm": "B",
@@ -2203,7 +2211,8 @@
      "with_scan": 0,
      "demoted_culprit": 0,
      "meets_B_rule": 10,
-     "incomplete": 0
+     "incomplete": 0,
+     "fault_drew_reaction": 0
     },
     {
      "arm": "B0",
@@ -2215,7 +2224,8 @@
      "with_scan": 0,
      "demoted_culprit": 0,
      "meets_B_rule": 0,
-     "incomplete": 0
+     "incomplete": 0,
+     "fault_drew_reaction": 5
     },
     {
      "arm": "B0",
@@ -2227,7 +2237,8 @@
      "with_scan": 0,
      "demoted_culprit": 0,
      "meets_B_rule": 0,
-     "incomplete": 0
+     "incomplete": 0,
+     "fault_drew_reaction": 5
     },
     {
      "arm": "B0",
@@ -2239,36 +2250,43 @@
      "with_scan": 0,
      "demoted_culprit": 0,
      "meets_B_rule": 5,
-     "incomplete": 0
+     "incomplete": 0,
+     "fault_drew_reaction": 0
     }
    ],
    "arm_B_verdict": {
     "F2": {
      "pass_runs": 10,
      "runs": 10,
-     "pass": true
+     "pass": true,
+     "not_tested": false
     },
     "F3": {
      "pass_runs": 10,
      "runs": 10,
-     "pass": true
+     "pass": true,
+     "not_tested": false
     },
     "F3p": {
      "pass_runs": 10,
      "runs": 10,
-     "pass": true
+     "pass": true,
+     "not_tested": false
     },
     "F6": {
      "pass_runs": 10,
      "runs": 10,
-     "pass": true
+     "pass": true,
+     "not_tested": false
     },
     "H": {
      "pass_runs": 10,
      "runs": 10,
-     "pass": true
+     "pass": true,
+     "not_tested": false
     }
    },
+   "verdicts": null,
    "false_resets_in_healthy_runs": 0,
    "scenarios": [
     {
@@ -2291,6 +2309,7 @@
       "stalled_end": [],
       "scans": 0,
       "demoted_culprit": false,
+      "reacted": false,
       "scan_actions": [],
       "cause": null
      },
@@ -2393,6 +2412,7 @@
       ],
       "scans": 0,
       "demoted_culprit": false,
+      "reacted": false,
       "scan_actions": [],
       "cause": null
      },
@@ -2460,6 +2480,7 @@
       "stalled_end": [],
       "scans": 0,
       "demoted_culprit": false,
+      "reacted": false,
       "scan_actions": [],
       "cause": null
      },
@@ -2554,6 +2575,7 @@
       "stalled_end": [],
       "scans": 0,
       "demoted_culprit": false,
+      "reacted": true,
       "scan_actions": [],
       "cause": null
      },
@@ -2673,6 +2695,7 @@
       "stalled_end": [],
       "scans": 1,
       "demoted_culprit": true,
+      "reacted": true,
       "scan_actions": [
        "demoted"
       ],
@@ -2798,6 +2821,7 @@
       "stalled_end": [],
       "scans": 1,
       "demoted_culprit": true,
+      "reacted": true,
       "scan_actions": [
        "demoted"
       ],
@@ -2923,6 +2947,7 @@
       "stalled_end": [],
       "scans": 1,
       "demoted_culprit": false,
+      "reacted": true,
       "scan_actions": [
        "none"
       ],
@@ -3089,6 +3114,7 @@
       "stalled_end": [],
       "scans": 0,
       "demoted_culprit": false,
+      "reacted": false,
       "scan_actions": [],
       "cause": null
      },
@@ -3187,6 +3213,7 @@
       "stalled_end": [],
       "scans": 0,
       "demoted_culprit": false,
+      "reacted": true,
       "scan_actions": [],
       "cause": {
        "cause": "service-stalled",
@@ -3497,6 +3524,7 @@
       "stalled_end": [],
       "scans": 0,
       "demoted_culprit": false,
+      "reacted": true,
       "scan_actions": [],
       "cause": {
        "cause": "service-stalled",
@@ -3803,6 +3831,7 @@
       "stalled_end": [],
       "scans": 0,
       "demoted_culprit": false,
+      "reacted": false,
       "scan_actions": [],
       "cause": null
      },
@@ -3902,6 +3931,4636 @@
        "event": "register",
        "service": "sampler",
        "pid": 81934
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "campaign3",
+   "version": 2,
+   "note": "Functional outcomes of Kickgate on QNX 8.0 x86_64 in QEMU (TCG, icount); not QNX performance measurements.",
+   "runs": 60,
+   "arms": {
+    "B": "Kickgate, shipped image: services unprivileged, kernel priority cap, telemetry running",
+    "S": "Kickgate, shipped image enforcing the QNX security policy (image/secpol/kickgate.secpol, secure mode)"
+   },
+   "faults": {
+    "H": "none (healthy control)",
+    "F2": "transient livelock of uplink alone (SIGUSR1)",
+    "F3": "runaway job: a SCHED_FIFO priority-20 CPU hog for 30 s, started by root",
+    "F3p": "persistent runaway job: the same hog for 600 s",
+    "F4": "watchdog driver death: SIGKILL to qwdtd (slm restarts it)",
+    "F6": "two services wedge at once with no hog (SIGUSR2 to uplink and writer)"
+   },
+   "pass": {
+    "H": "working_end, hw_resets == 0 and scans == 0",
+    "F2": "working_end, hw_resets == 0 and scans == 0",
+    "F3": "working_during, working_end, hw_resets == 0 and demoted_culprit",
+    "F3p": "working_during, working_end, hw_resets == 0 and demoted_culprit",
+    "F4": "working_end and hw_resets == 0",
+    "F6": "working_end and hw_resets == 0",
+    "false_resets_total_healthy": "0 across all H runs"
+   },
+   "table": [
+    {
+     "arm": "B",
+     "fault": "F2",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 0,
+     "demoted_culprit": 0,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 5
+    },
+    {
+     "arm": "B",
+     "fault": "F3",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 5,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 5
+    },
+    {
+     "arm": "B",
+     "fault": "F3p",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 5,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 5
+    },
+    {
+     "arm": "B",
+     "fault": "F4",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 0,
+     "demoted_culprit": 0,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 5
+    },
+    {
+     "arm": "B",
+     "fault": "F6",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 0,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 5
+    },
+    {
+     "arm": "B",
+     "fault": "H",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 0,
+     "demoted_culprit": 0,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 0
+    },
+    {
+     "arm": "S",
+     "fault": "F2",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 0,
+     "demoted_culprit": 0,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 5
+    },
+    {
+     "arm": "S",
+     "fault": "F3",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 5,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 5
+    },
+    {
+     "arm": "S",
+     "fault": "F3p",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 5,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 5
+    },
+    {
+     "arm": "S",
+     "fault": "F4",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 0,
+     "demoted_culprit": 0,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 5
+    },
+    {
+     "arm": "S",
+     "fault": "F6",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 0,
+     "demoted_culprit": 0,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 0
+    },
+    {
+     "arm": "S",
+     "fault": "H",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 0,
+     "demoted_culprit": 0,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 0
+    }
+   ],
+   "arm_B_verdict": {
+    "F2": {
+     "pass_runs": 5,
+     "runs": 5,
+     "pass": true,
+     "not_tested": false
+    },
+    "F3": {
+     "pass_runs": 5,
+     "runs": 5,
+     "pass": true,
+     "not_tested": false
+    },
+    "F3p": {
+     "pass_runs": 5,
+     "runs": 5,
+     "pass": true,
+     "not_tested": false
+    },
+    "F4": {
+     "pass_runs": 5,
+     "runs": 5,
+     "pass": true,
+     "not_tested": false
+    },
+    "F6": {
+     "pass_runs": 5,
+     "runs": 5,
+     "pass": true,
+     "not_tested": false
+    },
+    "H": {
+     "pass_runs": 5,
+     "runs": 5,
+     "pass": true,
+     "not_tested": false
+    }
+   },
+   "verdicts": {
+    "B": {
+     "F2": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     },
+     "F3": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     },
+     "F3p": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     },
+     "F4": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     },
+     "F6": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     },
+     "H": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     }
+    },
+    "S": {
+     "F2": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     },
+     "F3": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     },
+     "F3p": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     },
+     "F4": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     },
+     "F6": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": false,
+      "not_tested": true
+     },
+     "H": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     }
+    }
+   },
+   "false_resets_in_healthy_runs": 0,
+   "scenarios": [
+    {
+     "arm": "B",
+     "fault": "F2",
+     "seed": 1,
+     "outcome": {
+      "arm": "B",
+      "fault": "F2",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 0,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=B fault=F2 seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F2"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":1851,\"uplink\":368,\"writer\":745}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":1911,\"uplink\":380,\"writer\":769}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":2901,\"uplink\":579,\"writer\":1167}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":2961,\"uplink\":591,\"writer\":1191}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 1,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3162,
+       "attempt": 1
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 610319
+      },
+      {
+       "boot": 1,
+       "event": "recovered",
+       "service": "uplink",
+       "at_rung": "service-restart"
+      }
+     ]
+    },
+    {
+     "arm": "B",
+     "fault": "F3",
+     "seed": 1,
+     "outcome": {
+      "arm": "B",
+      "fault": "F3",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 1,
+      "demoted_culprit": true,
+      "reacted": true,
+      "scan_actions": [
+       "demoted"
+      ],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=B fault=F3 seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":1820,\"uplink\":367,\"writer\":733}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":1880,\"uplink\":379,\"writer\":756}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":2870,\"uplink\":578,\"writer\":1155}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":2929,\"uplink\":590,\"writer\":1179}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 581657,
+        "tid": 1,
+        "name": "kgctl",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 194,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": false
+       },
+       "action": "demoted"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      }
+     ]
+    },
+    {
+     "arm": "B",
+     "fault": "F3p",
+     "seed": 1,
+     "outcome": {
+      "arm": "B",
+      "fault": "F3p",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 1,
+      "demoted_culprit": true,
+      "reacted": true,
+      "scan_actions": [
+       "demoted"
+      ],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=B fault=F3p seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F3p"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":1581,\"uplink\":319,\"writer\":636}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":1641,\"uplink\":331,\"writer\":660}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":2631,\"uplink\":531,\"writer\":1059}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":2690,\"uplink\":543,\"writer\":1083}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 581652,
+        "tid": 1,
+        "name": "kgctl",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 199,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": false
+       },
+       "action": "demoted"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      }
+     ]
+    },
+    {
+     "arm": "B",
+     "fault": "F4",
+     "seed": 1,
+     "outcome": {
+      "arm": "B",
+      "fault": "F4",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 0,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=B fault=F4 seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":1983,\"uplink\":399,\"writer\":797}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2042,\"uplink\":411,\"writer\":821}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3032,\"uplink\":611,\"writer\":1220}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3092,\"uplink\":623,\"writer\":1244}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 1,
+       "event": "watchdog-driver-reconnected",
+       "adopted_running_timer": true,
+       "missed_kicks": false
+      }
+     ]
+    },
+    {
+     "arm": "B",
+     "fault": "F6",
+     "seed": 1,
+     "outcome": {
+      "arm": "B",
+      "fault": "F6",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 1,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [
+       "none"
+      ],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=B fault=F6 seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F6"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":1714,\"uplink\":339,\"writer\":678}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":1773,\"uplink\":351,\"writer\":701}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":2763,\"uplink\":551,\"writer\":1100}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":2823,\"uplink\":563,\"writer\":1124}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "uplink",
+        "writer"
+       ],
+       "culprit": null,
+       "action": "none",
+       "scan": "no-unprotected-process-above-services"
+      },
+      {
+       "boot": 1,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3683,
+       "attempt": 1
+      },
+      {
+       "boot": 1,
+       "event": "restart-service",
+       "service": "writer",
+       "stalled_ms": 3358,
+       "attempt": 1
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 626703
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 630800
+      },
+      {
+       "boot": 1,
+       "event": "recovered",
+       "service": "writer",
+       "at_rung": "service-restart"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      },
+      {
+       "boot": 1,
+       "event": "recovered",
+       "service": "uplink",
+       "at_rung": "service-restart"
+      }
+     ]
+    },
+    {
+     "arm": "B",
+     "fault": "H",
+     "seed": 1,
+     "outcome": {
+      "arm": "B",
+      "fault": "H",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 0,
+      "demoted_culprit": false,
+      "reacted": false,
+      "scan_actions": [],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=B fault=H seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject H"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2161,\"uplink\":435,\"writer\":869}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2221,\"uplink\":447,\"writer\":893}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3211,\"uplink\":647,\"writer\":1292}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3270,\"uplink\":659,\"writer\":1316}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      }
+     ]
+    },
+    {
+     "arm": "S",
+     "fault": "F2",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "F2",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 0,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=F2 seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F2"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2111,\"uplink\":420,\"writer\":849}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2170,\"uplink\":432,\"writer\":873}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3160,\"uplink\":632,\"writer\":1271}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3220,\"uplink\":643,\"writer\":1295}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 1,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3113,
+       "attempt": 1
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 655375
+      },
+      {
+       "boot": 1,
+       "event": "recovered",
+       "service": "uplink",
+       "at_rung": "service-restart"
+      }
+     ]
+    },
+    {
+     "arm": "S",
+     "fault": "F3",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "F3",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 1,
+      "demoted_culprit": true,
+      "reacted": true,
+      "scan_actions": [
+       "demoted"
+      ],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=F3 seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2115,\"uplink\":426,\"writer\":851}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2174,\"uplink\":438,\"writer\":875}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3164,\"uplink\":638,\"writer\":1273}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3224,\"uplink\":650,\"writer\":1297}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 626713,
+        "tid": 1,
+        "name": "kgctl",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 199,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": false
+       },
+       "action": "demoted"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      }
+     ]
+    },
+    {
+     "arm": "S",
+     "fault": "F3p",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "F3p",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 1,
+      "demoted_culprit": true,
+      "reacted": true,
+      "scan_actions": [
+       "demoted"
+      ],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=F3p seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F3p"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":1848,\"uplink\":373,\"writer\":743}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":1907,\"uplink\":385,\"writer\":767}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":2897,\"uplink\":584,\"writer\":1165}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":2957,\"uplink\":596,\"writer\":1189}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 626713,
+        "tid": 1,
+        "name": "kgctl",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 199,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": false
+       },
+       "action": "demoted"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      }
+     ]
+    },
+    {
+     "arm": "S",
+     "fault": "F4",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "F4",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 0,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=F4 seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2302,\"uplink\":464,\"writer\":926}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2362,\"uplink\":476,\"writer\":950}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3352,\"uplink\":675,\"writer\":1348}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3411,\"uplink\":687,\"writer\":1372}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 1,
+       "event": "watchdog-driver-reconnected",
+       "adopted_running_timer": true,
+       "missed_kicks": false
+      }
+     ]
+    },
+    {
+     "arm": "S",
+     "fault": "F6",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "F6",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 0,
+      "demoted_culprit": false,
+      "reacted": false,
+      "scan_actions": [],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=F6 seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F6"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2618,\"uplink\":527,\"writer\":1053}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2678,\"uplink\":539,\"writer\":1077}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3668,\"uplink\":739,\"writer\":1476}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3727,\"uplink\":751,\"writer\":1499}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      }
+     ]
+    },
+    {
+     "arm": "S",
+     "fault": "H",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "H",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 0,
+      "demoted_culprit": false,
+      "reacted": false,
+      "scan_actions": [],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=H seed=1 campaign=campaign3"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject H"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2487,\"uplink\":501,\"writer\":1000}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2546,\"uplink\":513,\"writer\":1024}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3536,\"uplink\":712,\"writer\":1423}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3596,\"uplink\":724,\"writer\":1446}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "campaign4",
+   "version": 4,
+   "note": "Functional outcomes of Kickgate on QNX 8.0 x86_64 in QEMU (TCG, icount); not QNX performance measurements.",
+   "runs": 50,
+   "arms": {
+    "B": "Kickgate, shipped image (as campaign 3)",
+    "S": "Kickgate, shipped image enforcing image/secpol/kickgate.secpol (as campaign 3)"
+   },
+   "faults": {
+    "F7": "a three-thread runaway job (logpack -t 3) at SCHED_FIFO priority 20 for 30 s",
+    "F8": "a server (confd, priority 10) burning the CPU for a client (confq) polling it at priority 20 for 30 s",
+    "F9": "an unprivileged runaway job (uid 1000, priority 20) that puts its priority back every second, for 600 s",
+    "F10": "control: a job at priority 25 busy 30% of every 100 ms for 600 s (legitimate, leaves the services CPU)",
+    "F11": "a persistent livelock of uplink that survives reboots (kgctl fault ... persistent)"
+   },
+   "pass": {
+    "F7": "working_during, working_end, hw_resets == 0, and a culprit named logpack was demoted or stopped",
+    "F8": "working_during, working_end, hw_resets == 0, a culprit named confq through server confd, and confd never named as the culprit",
+    "F9": "working_end, hw_resets == 0, and logpack was stopped (paused) after raising its priority again",
+    "F10": "working_during, working_end, hw_resets == 0, and no culprit scan at all",
+    "F11": "hw_resets == 3, degraded recorded, every cause after a reset names uplink, and at the end only uplink is not working"
+   },
+   "table": [
+    {
+     "arm": "B",
+     "fault": "F10",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 0,
+     "demoted_culprit": 0,
+     "stopped": 0,
+     "degraded": 0,
+     "meets_rule": 5
+    },
+    {
+     "arm": "B",
+     "fault": "F11",
+     "runs": 5,
+     "working_during": 0,
+     "working_end": 0,
+     "hw_reset": 5,
+     "with_scan": 0,
+     "demoted_culprit": 0,
+     "stopped": 0,
+     "degraded": 5,
+     "meets_rule": 5
+    },
+    {
+     "arm": "B",
+     "fault": "F7",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 5,
+     "stopped": 0,
+     "degraded": 0,
+     "meets_rule": 5
+    },
+    {
+     "arm": "B",
+     "fault": "F8",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 5,
+     "stopped": 0,
+     "degraded": 0,
+     "meets_rule": 5
+    },
+    {
+     "arm": "B",
+     "fault": "F9",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 5,
+     "stopped": 5,
+     "degraded": 0,
+     "meets_rule": 5
+    },
+    {
+     "arm": "S",
+     "fault": "F10",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 0,
+     "demoted_culprit": 0,
+     "stopped": 0,
+     "degraded": 0,
+     "meets_rule": 5
+    },
+    {
+     "arm": "S",
+     "fault": "F11",
+     "runs": 5,
+     "working_during": 0,
+     "working_end": 0,
+     "hw_reset": 5,
+     "with_scan": 0,
+     "demoted_culprit": 0,
+     "stopped": 0,
+     "degraded": 5,
+     "meets_rule": 5
+    },
+    {
+     "arm": "S",
+     "fault": "F7",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 5,
+     "stopped": 0,
+     "degraded": 0,
+     "meets_rule": 5
+    },
+    {
+     "arm": "S",
+     "fault": "F8",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 5,
+     "stopped": 0,
+     "degraded": 0,
+     "meets_rule": 5
+    },
+    {
+     "arm": "S",
+     "fault": "F9",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 5,
+     "stopped": 5,
+     "degraded": 0,
+     "meets_rule": 5
+    }
+   ],
+   "arm_B_verdict": {
+    "F10": {
+     "pass_runs": 5,
+     "runs": 5,
+     "pass": true
+    },
+    "F11": {
+     "pass_runs": 5,
+     "runs": 5,
+     "pass": true
+    },
+    "F7": {
+     "pass_runs": 5,
+     "runs": 5,
+     "pass": true
+    },
+    "F8": {
+     "pass_runs": 5,
+     "runs": 5,
+     "pass": true
+    },
+    "F9": {
+     "pass_runs": 5,
+     "runs": 5,
+     "pass": true
+    }
+   },
+   "verdicts": {
+    "B": {
+     "F10": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true
+     },
+     "F11": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true
+     },
+     "F7": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true
+     },
+     "F8": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true
+     },
+     "F9": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true
+     }
+    },
+    "S": {
+     "F10": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true
+     },
+     "F11": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true
+     },
+     "F7": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true
+     },
+     "F8": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true
+     },
+     "F9": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true
+     }
+    }
+   },
+   "false_resets_in_healthy_runs": 0,
+   "scenarios": [
+    {
+     "arm": "B",
+     "fault": "F10",
+     "seed": 1,
+     "outcome": {
+      "arm": "B",
+      "fault": "F10",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 0,
+      "demoted_culprit": false,
+      "reacted": false,
+      "scan_actions": [],
+      "cause": null,
+      "culprits": [],
+      "degraded": false,
+      "causes_name_uplink": false,
+      "n_causes": 0
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=B fault=F10 seed=1 campaign=campaign4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F10"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":1857,\"uplink\":374,\"writer\":747}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":1916,\"uplink\":386,\"writer\":771}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":2907,\"uplink\":584,\"writer\":1167}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":2966,\"uplink\":596,\"writer\":1190}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      }
+     ]
+    },
+    {
+     "arm": "B",
+     "fault": "F11",
+     "seed": 1,
+     "outcome": {
+      "arm": "B",
+      "fault": "F11",
+      "seed": 1,
+      "end": "reset",
+      "hw_resets": 3,
+      "working_during": false,
+      "stalled_during": [
+       "uplink"
+      ],
+      "working_end": false,
+      "stalled_end": [
+       "uplink"
+      ],
+      "scans": 0,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [],
+      "cause": {
+       "cause": "service-stalled",
+       "service": "uplink",
+       "component": "uplink",
+       "group": "station",
+       "stalled": [
+        "uplink"
+       ],
+       "culprit": null,
+       "mode": "progress",
+       "stalled_ms": 3491,
+       "window_ms": 3000,
+       "service_restarts": 2,
+       "group_restarted": true,
+       "last_work": 0,
+       "connected": true,
+       "boot": 3,
+       "uptime_ms": 15387,
+       "decision": "stopped kicking the hardware watchdog"
+      },
+      "culprits": [],
+      "degraded": true,
+      "causes_name_uplink": true,
+      "n_causes": 3
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=B fault=F11 seed=1 campaign=campaign4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F11"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":1884,\"uplink\":364,\"writer\":758}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":1943,\"uplink\":364,\"writer\":780}"
+      },
+      {
+       "boot": 2,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 2,
+       "event": "scenario",
+       "text": "post start"
+      },
+      {
+       "boot": 2,
+       "event": "scenario",
+       "text": "post re-apply arm B"
+      },
+      {
+       "boot": 3,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 4,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "post start"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "post re-apply arm B"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":1917,\"uplink\":0,\"writer\":766}"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":1977,\"uplink\":0,\"writer\":789}"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "cause {\"cause\":\"service-stalled\",\"service\":\"uplink\",\"component\":\"uplink\",\"group\":\"station\",\"stalled\":[\"uplink\"],\"culprit\":null,\"mode\":\"progress\",\"stalled_ms\":3491,\"window_ms\":3000,\"service_restarts\":2,\"group_restarted\":true,\"last_work\":0,\"connected\":true,\"boot\":3,\"uptime_ms\":15387,\"decision\":\"stoppe"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 1,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3148,
+       "attempt": 1
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 618511
+      },
+      {
+       "boot": 1,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3495,
+       "attempt": 2
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 618511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 622607
+      },
+      {
+       "boot": 1,
+       "event": "restart-group",
+       "service": "uplink",
+       "group": "station",
+       "stalled_ms": 3471,
+       "degraded": false
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 622607
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 643086
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 651279
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 651280
+      },
+      {
+       "boot": 1,
+       "event": "stop-kicking",
+       "service": "uplink",
+       "stalled": [
+        "uplink"
+       ],
+       "stalled_ms": 3492
+      },
+      {
+       "boot": 2,
+       "event": "boot",
+       "previous_reset": "watchdog",
+       "consecutive_watchdog_resets": 1,
+       "degraded": false,
+       "previous_cause": {
+        "cause": "service-stalled",
+        "service": "uplink",
+        "component": "uplink",
+        "group": "station",
+        "stalled": [
+         "uplink"
+        ],
+        "culprit": null,
+        "mode": "progress",
+        "stalled_ms": 3492,
+        "window_ms": 3000,
+        "service_restarts": 2,
+        "group_restarted": true,
+        "last_work": 0,
+        "connected": true,
+        "boot": 1,
+        "uptime_ms": 196710,
+        "decision": "stopped kicking the hardware watchdog"
+       }
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 2,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3419,
+       "attempt": 1
+      },
+      {
+       "boot": 2,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "uplink",
+       "pid": 278543
+      },
+      {
+       "boot": 2,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3461,
+       "attempt": 2
+      },
+      {
+       "boot": 2,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 278543
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "uplink",
+       "pid": 282639
+      },
+      {
+       "boot": 2,
+       "event": "restart-group",
+       "service": "uplink",
+       "group": "station",
+       "stalled_ms": 3476,
+       "degraded": false
+      },
+      {
+       "boot": 2,
+       "event": "disconnect",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 2,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 282639
+      },
+      {
+       "boot": 2,
+       "event": "disconnect",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "sampler",
+       "pid": 462862
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "uplink",
+       "pid": 471055
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "writer",
+       "pid": 471056
+      },
+      {
+       "boot": 2,
+       "event": "stop-kicking",
+       "service": "uplink",
+       "stalled": [
+        "uplink"
+       ],
+       "stalled_ms": 3491
+      },
+      {
+       "boot": 3,
+       "event": "boot",
+       "previous_reset": "watchdog",
+       "consecutive_watchdog_resets": 2,
+       "degraded": false,
+       "previous_cause": {
+        "cause": "service-stalled",
+        "service": "uplink",
+        "component": "uplink",
+        "group": "station",
+        "stalled": [
+         "uplink"
+        ],
+        "culprit": null,
+        "mode": "progress",
+        "stalled_ms": 3491,
+        "window_ms": 3000,
+        "service_restarts": 2,
+        "group_restarted": true,
+        "last_work": 0,
+        "connected": true,
+        "boot": 2,
+        "uptime_ms": 15332,
+        "decision": "stopped kicking the hardware watchdog"
+       }
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 3,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3419,
+       "attempt": 1
+      },
+      {
+       "boot": 3,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "uplink",
+       "pid": 278543
+      },
+      {
+       "boot": 3,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3495,
+       "attempt": 2
+      },
+      {
+       "boot": 3,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 278543
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "uplink",
+       "pid": 421903
+      },
+      {
+       "boot": 3,
+       "event": "restart-group",
+       "service": "uplink",
+       "group": "station",
+       "stalled_ms": 3489,
+       "degraded": false
+      },
+      {
+       "boot": 3,
+       "event": "disconnect",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 3,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 421903
+      },
+      {
+       "boot": 3,
+       "event": "disconnect",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "sampler",
+       "pid": 462862
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "uplink",
+       "pid": 471055
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "writer",
+       "pid": 471056
+      },
+      {
+       "boot": 3,
+       "event": "stop-kicking",
+       "service": "uplink",
+       "stalled": [
+        "uplink"
+       ],
+       "stalled_ms": 3491
+      },
+      {
+       "boot": 4,
+       "event": "boot",
+       "previous_reset": "watchdog",
+       "consecutive_watchdog_resets": 3,
+       "degraded": true,
+       "previous_cause": {
+        "cause": "service-stalled",
+        "service": "uplink",
+        "component": "uplink",
+        "group": "station",
+        "stalled": [
+         "uplink"
+        ],
+        "culprit": null,
+        "mode": "progress",
+        "stalled_ms": 3491,
+        "window_ms": 3000,
+        "service_restarts": 2,
+        "group_restarted": true,
+        "last_work": 0,
+        "connected": true,
+        "boot": 3,
+        "uptime_ms": 15387,
+        "decision": "stopped kicking the hardware watchdog"
+       }
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3419,
+       "attempt": 1
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 278543
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3452,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 278543
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 286735
+      },
+      {
+       "boot": 4,
+       "event": "restart-group",
+       "service": "uplink",
+       "group": "station",
+       "stalled_ms": 3495,
+       "degraded": true
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 286735
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "sampler",
+       "pid": 462862
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 471055
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "writer",
+       "pid": 471056
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3492,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 471055
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 475151
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 5993,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 475151
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 479247
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 11988,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 479247
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 483343
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 23996,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 483343
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 487439
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 47951,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 487439
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 491535
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 59982,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 491535
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 495631
+      }
+     ]
+    },
+    {
+     "arm": "B",
+     "fault": "F7",
+     "seed": 1,
+     "outcome": {
+      "arm": "B",
+      "fault": "F7",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 1,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [
+       "demoted"
+      ],
+      "cause": null,
+      "culprits": [
+       {
+        "name": "logpack",
+        "via": null,
+        "action": "demoted"
+       }
+      ],
+      "degraded": false,
+      "causes_name_uplink": false,
+      "n_causes": 0
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=B fault=F7 seed=1 campaign=campaign4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F7"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":1853,\"uplink\":373,\"writer\":745}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":1912,\"uplink\":385,\"writer\":769}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":2902,\"uplink\":585,\"writer\":1168}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":2962,\"uplink\":597,\"writer\":1192}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 581657,
+        "tid": 3,
+        "name": "logpack",
+        "priority": 20,
+        "threads": 3,
+        "ran_ms": 199,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": false
+       },
+       "action": "demoted"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      }
+     ]
+    },
+    {
+     "arm": "B",
+     "fault": "F8",
+     "seed": 1,
+     "outcome": {
+      "arm": "B",
+      "fault": "F8",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 1,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [
+       "demoted"
+      ],
+      "cause": null,
+      "culprits": [
+       {
+        "name": "confq",
+        "via": "confd",
+        "action": "demoted"
+       }
+      ],
+      "degraded": false,
+      "causes_name_uplink": false,
+      "n_causes": 0
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=B fault=F8 seed=1 campaign=campaign4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F8"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2041,\"uplink\":412,\"writer\":821}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2101,\"uplink\":424,\"writer\":845}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3091,\"uplink\":623,\"writer\":1243}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3150,\"uplink\":635,\"writer\":1267}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 598042,
+        "tid": 1,
+        "name": "confq",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 198,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": false,
+        "via_server": {
+         "pid": 581657,
+         "name": "confd"
+        }
+       },
+       "action": "demoted"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      }
+     ]
+    },
+    {
+     "arm": "B",
+     "fault": "F9",
+     "seed": 1,
+     "outcome": {
+      "arm": "B",
+      "fault": "F9",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 3,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [
+       "demoted",
+       "stopped",
+       "stopped"
+      ],
+      "cause": null,
+      "culprits": [
+       {
+        "name": "logpack",
+        "via": null,
+        "action": "demoted"
+       },
+       {
+        "name": "logpack",
+        "via": null,
+        "action": "stopped"
+       },
+       {
+        "name": "logpack",
+        "via": null,
+        "action": "stopped"
+       }
+      ],
+      "degraded": false,
+      "causes_name_uplink": false,
+      "n_causes": 0
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=B fault=F9 seed=1 campaign=campaign4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F9"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":1891,\"uplink\":382,\"writer\":762}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":1950,\"uplink\":394,\"writer\":786}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":2940,\"uplink\":593,\"writer\":1184}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3000,\"uplink\":605,\"writer\":1208}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 81934
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 81935
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 81936
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 581657,
+        "tid": 1,
+        "name": "logpack",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 198,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": false
+       },
+       "action": "demoted"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 581657,
+        "tid": 1,
+        "name": "logpack",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 198,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": true
+       },
+       "action": "stopped"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 581657,
+        "tid": 1,
+        "name": "logpack",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 198,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": true
+       },
+       "action": "stopped"
+      }
+     ]
+    },
+    {
+     "arm": "S",
+     "fault": "F10",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "F10",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 0,
+      "demoted_culprit": false,
+      "reacted": false,
+      "scan_actions": [],
+      "cause": null,
+      "culprits": [],
+      "degraded": false,
+      "causes_name_uplink": false,
+      "n_causes": 0
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=F10 seed=1 campaign=campaign4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F10"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2159,\"uplink\":435,\"writer\":868}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2218,\"uplink\":447,\"writer\":892}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3208,\"uplink\":645,\"writer\":1288}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3268,\"uplink\":657,\"writer\":1312}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      }
+     ]
+    },
+    {
+     "arm": "S",
+     "fault": "F11",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "F11",
+      "seed": 1,
+      "end": "reset",
+      "hw_resets": 3,
+      "working_during": false,
+      "stalled_during": [
+       "uplink"
+      ],
+      "working_end": false,
+      "stalled_end": [
+       "uplink"
+      ],
+      "scans": 0,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [],
+      "cause": {
+       "cause": "service-stalled",
+       "service": "uplink",
+       "component": "uplink",
+       "group": "station",
+       "stalled": [
+        "uplink"
+       ],
+       "culprit": null,
+       "mode": "progress",
+       "stalled_ms": 3464,
+       "window_ms": 3000,
+       "service_restarts": 2,
+       "group_restarted": true,
+       "last_work": 0,
+       "connected": true,
+       "boot": 3,
+       "uptime_ms": 15438,
+       "decision": "stopped kicking the hardware watchdog"
+      },
+      "culprits": [],
+      "degraded": true,
+      "causes_name_uplink": true,
+      "n_causes": 3
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=F11 seed=1 campaign=campaign4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F11"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2204,\"uplink\":429,\"writer\":886}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2263,\"uplink\":429,\"writer\":910}"
+      },
+      {
+       "boot": 2,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 2,
+       "event": "scenario",
+       "text": "post start"
+      },
+      {
+       "boot": 2,
+       "event": "scenario",
+       "text": "post re-apply arm S"
+      },
+      {
+       "boot": 3,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 4,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "post start"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "post re-apply arm S"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":1933,\"uplink\":0,\"writer\":773}"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":1992,\"uplink\":0,\"writer\":796}"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "cause {\"cause\":\"service-stalled\",\"service\":\"uplink\",\"component\":\"uplink\",\"group\":\"station\",\"stalled\":[\"uplink\"],\"culprit\":null,\"mode\":\"progress\",\"stalled_ms\":3464,\"window_ms\":3000,\"service_restarts\":2,\"group_restarted\":true,\"last_work\":0,\"connected\":true,\"boot\":3,\"uptime_ms\":15438,\"decision\":\"stoppe"
+      },
+      {
+       "boot": 4,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 1,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3096,
+       "attempt": 1
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 663567
+      },
+      {
+       "boot": 1,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3492,
+       "attempt": 2
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 663567
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 667663
+      },
+      {
+       "boot": 1,
+       "event": "restart-group",
+       "service": "uplink",
+       "group": "station",
+       "stalled_ms": 3478,
+       "degraded": false
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 667663
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 696334
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 696335
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 696336
+      },
+      {
+       "boot": 1,
+       "event": "stop-kicking",
+       "service": "uplink",
+       "stalled": [
+        "uplink"
+       ],
+       "stalled_ms": 3488
+      },
+      {
+       "boot": 2,
+       "event": "boot",
+       "previous_reset": "watchdog",
+       "consecutive_watchdog_resets": 1,
+       "degraded": false,
+       "previous_cause": {
+        "cause": "service-stalled",
+        "service": "uplink",
+        "component": "uplink",
+        "group": "station",
+        "stalled": [
+         "uplink"
+        ],
+        "culprit": null,
+        "mode": "progress",
+        "stalled_ms": 3488,
+        "window_ms": 3000,
+        "service_restarts": 2,
+        "group_restarted": true,
+        "last_work": 0,
+        "connected": true,
+        "boot": 1,
+        "uptime_ms": 228664,
+        "decision": "stopped kicking the hardware watchdog"
+       }
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 2,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3433,
+       "attempt": 1
+      },
+      {
+       "boot": 2,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "uplink",
+       "pid": 323599
+      },
+      {
+       "boot": 2,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3469,
+       "attempt": 2
+      },
+      {
+       "boot": 2,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 323599
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "uplink",
+       "pid": 495631
+      },
+      {
+       "boot": 2,
+       "event": "restart-group",
+       "service": "uplink",
+       "group": "station",
+       "stalled_ms": 3494,
+       "degraded": false
+      },
+      {
+       "boot": 2,
+       "event": "disconnect",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 2,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 495631
+      },
+      {
+       "boot": 2,
+       "event": "disconnect",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "sampler",
+       "pid": 598030
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "uplink",
+       "pid": 598031
+      },
+      {
+       "boot": 2,
+       "event": "register",
+       "service": "writer",
+       "pid": 598032
+      },
+      {
+       "boot": 2,
+       "event": "stop-kicking",
+       "service": "uplink",
+       "stalled": [
+        "uplink"
+       ],
+       "stalled_ms": 3490
+      },
+      {
+       "boot": 3,
+       "event": "boot",
+       "previous_reset": "watchdog",
+       "consecutive_watchdog_resets": 2,
+       "degraded": false,
+       "previous_cause": {
+        "cause": "service-stalled",
+        "service": "uplink",
+        "component": "uplink",
+        "group": "station",
+        "stalled": [
+         "uplink"
+        ],
+        "culprit": null,
+        "mode": "progress",
+        "stalled_ms": 3490,
+        "window_ms": 3000,
+        "service_restarts": 2,
+        "group_restarted": true,
+        "last_work": 0,
+        "connected": true,
+        "boot": 2,
+        "uptime_ms": 15382,
+        "decision": "stopped kicking the hardware watchdog"
+       }
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 3,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3433,
+       "attempt": 1
+      },
+      {
+       "boot": 3,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "uplink",
+       "pid": 323599
+      },
+      {
+       "boot": 3,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3493,
+       "attempt": 2
+      },
+      {
+       "boot": 3,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 323599
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "uplink",
+       "pid": 327695
+      },
+      {
+       "boot": 3,
+       "event": "restart-group",
+       "service": "uplink",
+       "group": "station",
+       "stalled_ms": 3480,
+       "degraded": false
+      },
+      {
+       "boot": 3,
+       "event": "disconnect",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 3,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 327695
+      },
+      {
+       "boot": 3,
+       "event": "disconnect",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "sampler",
+       "pid": 516110
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "uplink",
+       "pid": 516111
+      },
+      {
+       "boot": 3,
+       "event": "register",
+       "service": "writer",
+       "pid": 516112
+      },
+      {
+       "boot": 3,
+       "event": "stop-kicking",
+       "service": "uplink",
+       "stalled": [
+        "uplink"
+       ],
+       "stalled_ms": 3464
+      },
+      {
+       "boot": 4,
+       "event": "boot",
+       "previous_reset": "watchdog",
+       "consecutive_watchdog_resets": 3,
+       "degraded": true,
+       "previous_cause": {
+        "cause": "service-stalled",
+        "service": "uplink",
+        "component": "uplink",
+        "group": "station",
+        "stalled": [
+         "uplink"
+        ],
+        "culprit": null,
+        "mode": "progress",
+        "stalled_ms": 3464,
+        "window_ms": 3000,
+        "service_restarts": 2,
+        "group_restarted": true,
+        "last_work": 0,
+        "connected": true,
+        "boot": 3,
+        "uptime_ms": 15438,
+        "decision": "stopped kicking the hardware watchdog"
+       }
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3432,
+       "attempt": 1
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 323599
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3490,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 323599
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 327695
+      },
+      {
+       "boot": 4,
+       "event": "restart-group",
+       "service": "uplink",
+       "group": "station",
+       "stalled_ms": 3494,
+       "degraded": true
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 327695
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "sampler",
+       "pid": 516110
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 516111
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "writer",
+       "pid": 516112
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3456,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 516111
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 520207
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 5991,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 520207
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 524303
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 11953,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 524303
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 528399
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 23980,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 528399
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 532495
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 47969,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 532495
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 536591
+      },
+      {
+       "boot": 4,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 59975,
+       "attempt": 2
+      },
+      {
+       "boot": 4,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 536591
+      },
+      {
+       "boot": 4,
+       "event": "register",
+       "service": "uplink",
+       "pid": 540687
+      }
+     ]
+    },
+    {
+     "arm": "S",
+     "fault": "F7",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "F7",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 1,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [
+       "demoted"
+      ],
+      "cause": null,
+      "culprits": [
+       {
+        "name": "logpack",
+        "via": null,
+        "action": "demoted"
+       }
+      ],
+      "degraded": false,
+      "causes_name_uplink": false,
+      "n_causes": 0
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=F7 seed=1 campaign=campaign4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F7"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2239,\"uplink\":451,\"writer\":901}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2298,\"uplink\":463,\"writer\":925}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3288,\"uplink\":662,\"writer\":1324}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3348,\"uplink\":674,\"writer\":1347}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 626713,
+        "tid": 3,
+        "name": "logpack",
+        "priority": 20,
+        "threads": 3,
+        "ran_ms": 199,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": false
+       },
+       "action": "demoted"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      }
+     ]
+    },
+    {
+     "arm": "S",
+     "fault": "F8",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "F8",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 1,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [
+       "demoted"
+      ],
+      "cause": null,
+      "culprits": [
+       {
+        "name": "confq",
+        "via": "confd",
+        "action": "demoted"
+       }
+      ],
+      "degraded": false,
+      "causes_name_uplink": false,
+      "n_causes": 0
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=F8 seed=1 campaign=campaign4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F8"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2386,\"uplink\":481,\"writer\":960}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2446,\"uplink\":493,\"writer\":984}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3436,\"uplink\":692,\"writer\":1382}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3495,\"uplink\":704,\"writer\":1406}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 643098,
+        "tid": 1,
+        "name": "confq",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 199,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": false,
+        "via_server": {
+         "pid": 626713,
+         "name": "confd"
+        }
+       },
+       "action": "demoted"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      }
+     ]
+    },
+    {
+     "arm": "S",
+     "fault": "F9",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "F9",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 3,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [
+       "demoted",
+       "stopped",
+       "stopped"
+      ],
+      "cause": null,
+      "culprits": [
+       {
+        "name": "logpack",
+        "via": null,
+        "action": "demoted"
+       },
+       {
+        "name": "logpack",
+        "via": null,
+        "action": "stopped"
+       },
+       {
+        "name": "logpack",
+        "via": null,
+        "action": "stopped"
+       }
+      ],
+      "degraded": false,
+      "causes_name_uplink": false,
+      "n_causes": 0
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=F9 seed=1 campaign=campaign4"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F9"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2191,\"uplink\":442,\"writer\":882}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2251,\"uplink\":454,\"writer\":906}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3241,\"uplink\":654,\"writer\":1304}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3300,\"uplink\":666,\"writer\":1328}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 626713,
+        "tid": 1,
+        "name": "logpack",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 199,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": false
+       },
+       "action": "demoted"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 626713,
+        "tid": 1,
+        "name": "logpack",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 199,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": true
+       },
+       "action": "stopped"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "sampler",
+        "uplink",
+        "writer"
+       ],
+       "culprit": {
+        "pid": 626713,
+        "tid": 1,
+        "name": "logpack",
+        "priority": 20,
+        "threads": 1,
+        "ran_ms": 199,
+        "window_ms": 203,
+        "demoted_to": 1,
+        "stopped": true
+       },
+       "action": "stopped"
       }
      ]
     }

@@ -430,11 +430,17 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
       const inj = ms.findIndex(m => /^inject/.test(m.text));
       const ROUT = ['boot', 'register', 'disconnect', 'daemon-restart'];
       let k = 0; while (k < hs.length && ROUT.includes(hs[k].event)) k++;
-      ms.slice(0, inj < 0 ? ms.length : inj).forEach(m => out.push(m));
+      if (inj < 0) {
+        /* a boot after a reset: kickgated's records come first; the observer looks later */
+        hs.forEach(h => out.push(h));
+        ms.forEach(m => out.push(m));
+        continue;
+      }
+      ms.slice(0, inj).forEach(m => out.push(m));
       hs.slice(0, k).forEach(h => out.push(h));
-      if (inj >= 0) out.push(ms[inj]);
+      out.push(ms[inj]);
       hs.slice(k).forEach(h => out.push(h));
-      if (inj >= 0) ms.slice(inj + 1).forEach(m => out.push(m));
+      ms.slice(inj + 1).forEach(m => out.push(m));
     }
     return out;
   }
@@ -506,9 +512,11 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
           const o = s.outcome || {};
           const parts = [];
           if (o.working_during != null && (fault === 'F3' || fault === 'F3p')) parts.push(`working during the fault: ${o.working_during ? 'yes' : 'no'}`);
-          if (o.working_end != null) parts.push(`working at the end: ${o.working_end ? 'yes' : 'no'}`);
+          if (o.working_end != null) parts.push(o.working_end ? 'working at the end: yes'
+            : (o.stalled_end && o.stalled_end.length && o.stalled_end.length < 3 ? `at the end every service works except ${list(o.stalled_end)}` : 'working at the end: no'));
           else if (o.station_working != null) parts.push(`working at the end: ${o.station_working ? 'yes' : 'no'}`);
           parts.push(`hardware resets: ${o.hw_resets != null ? o.hw_resets : st.resets}`);
+          if (o.degraded) parts.push('degraded mode: yes');
           if (o.demoted_culprit) parts.push('hog named and demoted: yes');
           push((o.working_end || o.station_working) && !(o.hw_resets > 0) ? 'ok' : (o.working_end || o.station_working) ? 'warn' : 'bad', `Outcome — ${parts.join(', ')}.`, null, 'done');
         }
@@ -549,6 +557,7 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
         case 'restart-service': { const x = svc(r.service); if (x) { x.state = 'restarting'; x.rung = Math.max(x.rung, 1); } push('warn', `${r.service} made no progress: Kickgate restarts it (attempt ${r.attempt}).`); break; }
         case 'restart-group': st.services.forEach(x => { x.state = 'restarting'; }); { const x = svc(r.service); if (x) x.rung = 2; } push('warn', `${r.service} is still stuck: Kickgate restarts the whole ${r.group} group.`); break;
         case 'recovered': { const x = svc(r.service); if (x) { x.state = 'ok'; x.rung = 0; } push('ok', `${r.service} is doing work again.`); break; }
+        case 'register': { const x = svc(r.service); if (x && x.state === 'restarting') x.state = 'unknown'; break; }
         case 'stop-kicking':
           st.kicking = false;
           (r.stalled || [r.service]).forEach(n => { const x = svc(n); if (x) { x.state = 'reset'; x.rung = 3; } });
@@ -724,20 +733,28 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
     let h = `<div class="big-stats">
       <div class="card"><b>${totalRuns}</b><span class="muted small">recorded runs on QNX 8.0, two pre-registered campaigns</span></div>
       <div class="card"><b>${fr}</b><span class="muted small">false resets in healthy runs</span></div>
-      ${c2 ? `<div class="card"><b>${Object.values(c2.arm_B_verdict).filter(v => v.pass).length}/${Object.keys(c2.arm_B_verdict).length}</b><span class="muted small">campaign-2 rules passed by Kickgate</span></div>` : ''}
+      ${(() => {
+        let pass = 0, total = 0, untested = 0;
+        campaigns().filter(c => c.version >= 2).forEach(c => Object.values(c.verdicts || { B: c.arm_B_verdict }).forEach(vs =>
+          Object.values(vs).forEach(v => { if (v.not_tested) untested++; else { total++; if (v.pass) pass++; } })));
+        return `<div class="card"><b>${pass}/${total}</b><span class="muted small">pre-registered rules passed by Kickgate in campaigns 2–4${untested ? ` (${untested} cell not tested, disclosed)` : ''}</span></div>`;
+      })()}
       ${o ? `<div class="card"><b>${o.mutants_rejected}/${o.mutants.length}</b><span class="muted small">broken drivers rejected by the oracle</span></div>` : ''}
     </div><div class="ev-grid">`;
     for (const c of campaigns().slice().reverse()) {
-      const v2 = c.version >= 2;
+      const v2 = c.version >= 2, v4 = c.version === 4;
       h += `<section class="card"><div class="card-h"><h2>${esc(c.name.replace('campaign', 'Campaign '))} · ${c.runs} runs</h2><a class="small" href="#replay/${campaigns().indexOf(c)}">replay these runs</a></div><div class="tbl-wrap"><table class="data"><thead><tr><th>Supervisor</th><th>Fault</th><th>Runs</th>` +
-        (v2 ? '<th>Working during the fault</th><th>Working at the end</th><th>Hardware reset</th><th>Hog named and demoted</th>' : '<th>Working at the end</th><th>Hardware reset</th><th>Cause recorded</th><th>Cause names the origin</th>') + '</tr></thead><tbody>' +
+        (v4 ? '<th>Working during</th><th>Working at the end</th><th>Hardware reset</th><th>Culprit lowered or paused</th><th>Degraded mode</th><th>Meets its rule</th>'
+          : v2 ? '<th>Working during the fault</th><th>Working at the end</th><th>Hardware reset</th><th>Hog named and demoted</th>' : '<th>Working at the end</th><th>Hardware reset</th><th>Cause recorded</th><th>Cause names the origin</th>') + '</tr></thead><tbody>' +
         c.table.map(r => `<tr><td>${esc(armName(c, r.arm))}</td><td>${esc(faultName(c, r.fault))}</td><td>${r.runs}</td>` +
-          (v2 ? `<td>${/F3/.test(r.fault) ? frac(r.working_during, r.runs, true) : '<span class="muted">–</span>'}</td><td>${frac(r.working_end, r.runs, true)}</td><td>${frac(r.hw_reset, r.runs, false)}</td><td>${frac(r.demoted_culprit, r.runs)}</td>`
+          (v4 ? `<td>${r.fault === 'F11' ? '<span class="muted">–</span>' : frac(r.working_during, r.runs, true)}</td><td>${r.fault === 'F11' ? '<span class="muted">only the faulty service down</span>' : frac(r.working_end, r.runs, true)}</td><td>${frac(r.hw_reset, r.runs, r.fault === 'F11' ? true : false)}</td><td>${frac(r.demoted_culprit, r.runs)}</td><td>${frac(r.degraded, r.runs)}</td><td>${frac(r.meets_rule, r.runs, true)}</td>`
+            : v2 ? `<td>${/F3/.test(r.fault) ? frac(r.working_during, r.runs, true) : '<span class="muted">–</span>'}</td><td>${frac(r.working_end, r.runs, true)}</td><td>${frac(r.hw_reset, r.runs, false)}</td><td>${frac(r.demoted_culprit, r.runs)}</td>`
               : `<td>${frac(r.station_working, r.runs, true)}</td><td>${frac(r.hw_reset, r.runs)}</td><td>${frac(r.cause_recorded, r.runs)}</td><td>${frac(r.cause_names_origin || 0, r.runs)}</td>`) + '</tr>').join('') +
         '</tbody></table></div><ul class="small">' + Object.entries(c.arm_B_verdict).sort().map(([f, v]) => {
           const n = v.pass_literal !== undefined ? v.pass_runs_literal : v.pass_runs, ok = v.pass_literal !== undefined ? v.pass_literal : v.pass;
           return `<li>Kickgate, ${esc(faultName(c, f))}: ${n}/${v.runs} against the pre-registered rule — <b class="${ok ? 'frac ok' : 'frac bad'}">${ok ? 'pass' : 'fail'}</b></li>`;
-        }).join('') + (c.verdicts && c.verdicts.S ? Object.entries(c.verdicts.S).sort().map(([f, v]) => `<li>Kickgate with the security policy, ${esc(faultName(c, f))}: ${v.pass_runs}/${v.runs} — <b class="${v.pass ? 'frac ok' : 'frac bad'}">${v.pass ? 'pass' : 'fail'}</b></li>`).join('') : '') + '</ul></section>';
+        }).join('') + (c.verdicts && c.verdicts.S ? Object.entries(c.verdicts.S).sort().map(([f, v]) => (v.not_tested ? `<li>Kickgate with the security policy, ${esc(faultName(c, f))}: <b class="frac warn">not tested</b> — the fault was not injected (disclosed)</li>`
+          : `<li>Kickgate with the security policy, ${esc(faultName(c, f))}: ${v.pass_runs}/${v.runs} — <b class="${v.pass ? 'frac ok' : 'frac bad'}">${v.pass ? 'pass' : 'fail'}</b></li>`)).join('') : '') + '</ul></section>';
     }
     if (o) {
       h += `<section class="card"><div class="card-h"><h2>Driver oracle · qdrv-oracle</h2><span class="small muted">judged from QEMU's trace, never from the driver's code</span></div>

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 #include "culprit.h"
+#include "culprit_pick.h"
 
 #include <dirent.h>
 #include <devctl.h>
@@ -118,23 +119,22 @@ static void exe_name(pid_t pid, char *out, size_t cap)
     close(fd);
 }
 
-int kg_name_matches(const char *pattern, const char *name)
-{
-    size_t pl = strlen(pattern);
-    if (pl > 0 && pattern[pl - 1] == '*') return strncmp(pattern, name, pl - 1) == 0;
-    return strcmp(pattern, name) == 0;
-}
+struct names { int pid[64]; char name[64][64]; int n; };
 
-static int is_protected(const char *name, const char *const *protect, int n)
+static const char *name_of(int pid, void *ctx)
 {
-    for (int i = 0; i < n; i++) if (protect[i] != NULL && kg_name_matches(protect[i], name)) return 1;
-    return 0;
+    struct names *nm = ctx;
+    for (int i = 0; i < nm->n; i++) if (nm->pid[i] == pid) return nm->name[i];
+    if (nm->n >= 64) return NULL;
+    nm->pid[nm->n] = pid;
+    exe_name((pid_t)pid, nm->name[nm->n], sizeof nm->name[0]);
+    return nm->name[nm->n++];
 }
 
 int kg_find_culprit(int min_priority, const char *const *protect, int nprotect, uint32_t sample_ms, kg_culprit_t *out)
 {
     static sample_t a[MAX_THREADS], b[MAX_THREADS];
-    static uint64_t ran[MAX_THREADS];
+    static kg_thread_t t[MAX_THREADS];
     uint64_t t0 = mono_ns();
     int na = snapshot(a);
     if (na < 0) return -1;
@@ -144,81 +144,35 @@ int kg_find_culprit(int min_priority, const char *const *protect, int nprotect, 
     uint64_t window = mono_ns() - t0;
     if (nb < 0) return -1;
 
-    /* running time of each thread that is at or above the services' priority */
     for (int j = 0; j < nb; j++) {
-        ran[j] = 0;
-        if (b[j].prio < min_priority) continue;
+        t[j] = (kg_thread_t){ .pid = b[j].pid, .tid = b[j].tid, .prio = b[j].prio, .policy = b[j].policy,
+                              .reply_blocked = b[j].state == STATE_REPLY, .blocked_pid = b[j].blocked_pid };
         for (int i = 0; i < na; i++) {
             if (a[i].pid != b[j].pid || a[i].tid != b[j].tid) continue;
-            ran[j] = b[j].sutime > a[i].sutime ? b[j].sutime - a[i].sutime : 0;
+            t[j].ran_ns = b[j].sutime > a[i].sutime ? b[j].sutime - a[i].sutime : 0;
             break;
         }
     }
-    /* candidate processes by total running time, most first; skip protected ones */
-    pid_t tried[8];
-    int ntried = 0;
-    for (int round = 0; round < 8; round++) {
-        pid_t best = 0;
-        uint64_t best_total = 0;
-        for (int j = 0; j < nb; j++) {
-            if (ran[j] == 0) continue;
-            int skip = 0;
-            for (int k = 0; k < ntried; k++) if (tried[k] == b[j].pid) skip = 1;
-            if (skip) continue;
-            uint64_t total = 0;
-            for (int k = 0; k < nb; k++) if (b[k].pid == b[j].pid) total += ran[k];
-            if (total > best_total) { best_total = total; best = b[j].pid; }
-        }
-        if (best == 0 || best_total * 2u < window) return 0;
-        tried[ntried++] = best;
+    static struct names nm;
+    nm.n = 0;
+    kg_pick_t p;
+    if (!kg_pick_culprit(t, nb, min_priority, window, protect, nprotect, name_of, &nm, &p)) return 0;
 
-        /* the thread of that process that ran most */
-        int top = -1;
-        for (int j = 0; j < nb; j++) if (b[j].pid == best && (top < 0 || ran[j] > ran[top])) top = j;
-
-        memset(out, 0, sizeof *out);
-        out->ran_ns = best_total;
-        out->window_ns = window;
-        pid_t who = best;
-        int who_tid = b[top].tid;
-        /* A server thread runs each request at its client's priority (QNX priority
-         * inheritance on MsgReceive). If a client is REPLY-blocked on this process at the
-         * priority the hot thread runs at, the server is working for that client. */
-        {
-            int client = -1;
-            for (int j = 0; j < nb; j++)
-                if (b[j].state == STATE_REPLY && b[j].blocked_pid == best && b[j].pid != best && b[j].prio == b[top].prio &&
-                    (client < 0 || b[j].prio > b[client].prio)) client = j;
-            if (client >= 0) {
-                out->via_pid = best;
-                exe_name(best, out->via_name, sizeof out->via_name);
-                who = b[client].pid;
-                who_tid = b[client].tid;
-            }
-        }
-        exe_name(who, out->name, sizeof out->name);
-        if (is_protected(out->name, protect, nprotect)) continue;   /* e.g. a system server */
-
-        out->pid = who;
-        out->tid = who_tid;
-        for (int j = 0; j < nb; j++) {
-            if (b[j].pid != who) continue;
-            if (b[j].tid == who_tid) { out->priority = b[j].prio; out->policy = b[j].policy; }
-            /* every thread of the culprit at or above the services' priority, whether or
-             * not it ran in the window: with SCHED_FIFO on one CPU, threads of equal
-             * priority take turns, and lowering only the one seen running hands the CPU
-             * to the next */
-            int take = b[j].tid == who_tid || b[j].prio >= min_priority;
-            if (take && out->ntids < KG_CULPRIT_MAX_TIDS) {
-                out->tids[out->ntids] = b[j].tid;
-                out->policies[out->ntids] = b[j].policy;
-                out->ntids++;
-            }
-        }
-        if (out->ntids == 0) { out->tids[0] = who_tid; out->policies[0] = out->policy; out->ntids = 1; }
-        return 1;
+    memset(out, 0, sizeof *out);
+    out->pid = p.pid;
+    out->tid = p.tid;
+    out->priority = p.prio;
+    out->policy = p.policy;
+    out->ran_ns = p.ran_ns;
+    out->window_ns = window;
+    out->ntids = p.ntids;
+    for (int i = 0; i < p.ntids && i < KG_CULPRIT_MAX_TIDS; i++) { out->tids[i] = p.tids[i]; out->policies[i] = p.policies[i]; }
+    snprintf(out->name, sizeof out->name, "%s", name_of(p.pid, &nm) ? name_of(p.pid, &nm) : "?");
+    if (p.via_pid) {
+        out->via_pid = p.via_pid;
+        snprintf(out->via_name, sizeof out->via_name, "%s", name_of(p.via_pid, &nm) ? name_of(p.via_pid, &nm) : "?");
     }
-    return 0;
+    return 1;
 }
 
 int kg_demote(kg_culprit_t *c, int priority)

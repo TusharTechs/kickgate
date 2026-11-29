@@ -103,15 +103,29 @@ def follow_ups(records, status, cause):
     """Rule-based next steps for a human. Deterministic: the same records give the same advice."""
     out = []
     k = status.get("kickgated") or {}
-    demoted = {}
+    demoted, stopped = {}, {}
     for r in records:
-        if r.get("event") == "simultaneous-stall" and r.get("action") == "demoted" and r.get("culprit"):
+        if r.get("event") == "simultaneous-stall" and r.get("culprit"):
             c = r["culprit"]
-            demoted[c["name"]] = c
+            if r.get("action") == "demoted":
+                demoted[c["name"]] = c
+            elif r.get("action") == "stopped":
+                stopped[c["name"]] = c
     for name, c in demoted.items():
-        out.append(f"Find out why '{name}' (pid {c['pid']}) ran at priority {c['priority']}, above the critical services. "
-                   f"Kickgate lowered it to {c.get('demoted_to')}, but that is containment, not a fix: give it a lower "
-                   f"configured priority or move it off this station.")
+        if name in stopped:
+            continue
+        via = c.get("via_server")
+        if via:
+            out.append(f"'{name}' (pid {c['pid']}) kept the server '{via['name']}' busy at priority {c['priority']}, above the "
+                       f"critical services; Kickgate lowered the client, not the server. Find out why it polls so hard, "
+                       f"or give it a lower configured priority.")
+        else:
+            out.append(f"Find out why '{name}' (pid {c['pid']}) ran at priority {c['priority']}, above the critical services. "
+                       f"Kickgate lowered it to {c.get('demoted_to')}, but that is containment, not a fix: give it a lower "
+                       f"configured priority or move it off this station.")
+    for name, c in stopped.items():
+        out.append(f"'{name}' (pid {c['pid']}) is PAUSED: it raised its priority again after Kickgate lowered it. Fix or remove "
+                   f"it, then resume it if it should still run (kill -CONT {c['pid']}), or end it.")
     nodemote = [r for r in records if r.get("event") == "simultaneous-stall" and r.get("action") != "demoted"]
     if nodemote:
         out.append("Several services stalled together with no CPU hog above them: look for a shared dependency "
@@ -156,8 +170,12 @@ def follow_ups(records, status, cause):
 
 SAY = {
     "simultaneous-stall": lambda r: (f"{', '.join(r.get('stalled', []))} stalled together; " +
-                                     (f"{r['culprit']['name']} (pid {r['culprit']['pid']}, priority {r['culprit']['priority']}) was taking the CPU and was lowered to {r['culprit'].get('demoted_to')}"
-                                      if r.get("action") == "demoted" and r.get("culprit") else "no thread above them was using the CPU")),
+                                     (f"{r['culprit']['name']} (pid {r['culprit']['pid']}) raised its priority again and was paused (SIGSTOP)"
+                                      if r.get("action") == "stopped" and r.get("culprit") else
+                                      f"{r['culprit']['name']} (pid {r['culprit']['pid']}, priority {r['culprit']['priority']}) was taking the CPU"
+                                      + (f" through the server {r['culprit']['via_server']['name']}" if r['culprit'].get('via_server') else "")
+                                      + f" and was lowered to {r['culprit'].get('demoted_to')}"
+                                      if r.get("action") == "demoted" and r.get("culprit") else "no process above them was using the CPU")),
     "simultaneous-stall-cleared": lambda r: f"{', '.join(r.get('services', []))} doing work again, nothing restarted",
     "restart-service": lambda r: f"restarted {r.get('service')} (attempt {r.get('attempt')})",
     "restart-group": lambda r: f"{r.get('service')} still stuck: restarted group {r.get('group')}",

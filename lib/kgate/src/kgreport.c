@@ -290,7 +290,7 @@ void kgr_metrics(FILE *o, const char *station, const char *st, char *const *line
         }
     }
     /* counted from the history file (persists across boots) */
-    long demoted = 0, scans = 0, stops = 0, restarts = 0, refused = 0;
+    long demoted = 0, scans = 0, stops = 0, restarts = 0, refused = 0, paused = 0;
     for (int i = 0; i < n; i++) {
         char ev[48], act[32];
         kgr_jstr(lines[i], "event", ev, sizeof ev);
@@ -298,6 +298,7 @@ void kgr_metrics(FILE *o, const char *station, const char *st, char *const *line
             scans++;
             kgr_jstr(lines[i], "action", act, sizeof act);
             if (strcmp(act, "demoted") == 0) demoted++;
+            if (strcmp(act, "stopped") == 0) paused++;
         } else if (strcmp(ev, "stop-kicking") == 0) stops++;
         else if (strcmp(ev, "restart-service") == 0 || strcmp(ev, "restart-group") == 0) restarts++;
         else if (strcmp(ev, "register-refused") == 0) refused++;
@@ -306,6 +307,8 @@ void kgr_metrics(FILE *o, const char *station, const char *st, char *const *line
     fprintf(o, "kickgate_culprit_scans_total{station=\"%s\"} %ld\n", stn, scans);
     fprintf(o, "# HELP kickgate_culprit_demotions_total Threads demoted for starving the services (history).\n# TYPE kickgate_culprit_demotions_total counter\n");
     fprintf(o, "kickgate_culprit_demotions_total{station=\"%s\"} %ld\n", stn, demoted);
+    fprintf(o, "# HELP kickgate_culprit_pauses_total Culprits paused (SIGSTOP) after raising their priority again (history).\n# TYPE kickgate_culprit_pauses_total counter\n");
+    fprintf(o, "kickgate_culprit_pauses_total{station=\"%s\"} %ld\n", stn, paused);
     fprintf(o, "# HELP kickgate_restarts_total Service and group restarts (history).\n# TYPE kickgate_restarts_total counter\n");
     fprintf(o, "kickgate_restarts_total{station=\"%s\"} %ld\n", stn, restarts);
     fprintf(o, "# HELP kickgate_reset_decisions_total Times Kickgate stopped kicking to let the watchdog reset (history).\n# TYPE kickgate_reset_decisions_total counter\n");

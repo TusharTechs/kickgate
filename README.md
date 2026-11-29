@@ -39,6 +39,8 @@ Rail wayside controllers, utility substation gateways, industrial edge gateways,
 | the watchdog driver itself dies | `slm` restarts `qwdtd`, which **adopts the running hardware timer**; nothing resets |
 | something tries to kick the watchdog or pose as a service | only the client that armed the timer may kick it; a service name is bound to its uid and cannot be taken from a running holder |
 
+<p align="center"><img src="docs/media/architecture.svg" width="900" alt="Kickgate architecture: on one QNX 8.0 station, services at priorities 10 to 12 report work progress to kickgated; its supervisor thread at priority 40 kicks the watchdog driver qwdtd at priority 50 only on proof of progress, restarts services through slm, scans /proc and lowers culprits with SchedSet, and saves causes in /data. kgwebd at priority 5 serves read-only telemetry to the Kickgate Console, Prometheus and an operator MCP server."></p>
+
 Every station serves read-only telemetry (`kgwebd`: Prometheus metrics, status, history, plain-English account). The [Kickgate Console](console/) shows a live fleet and replays recorded incidents. An [operator MCP server](tools/mcp/README.md) lets an AI assistant answer "which stations need attention, and why?" without being able to change anything: the station decides, the AI explains.
 
 ## Why QNX
@@ -54,6 +56,31 @@ How it differs from what exists: heartbeat supervision (systemd `WatchdogSec`, A
 ## Results
 
 Functional outcomes of Kickgate on QNX OS 8.0 x86_64 in QEMU (TCG with `-icount`). Thresholds were committed before every run (`scenarios/`). These are not QNX performance measurements and nothing is compared with any other operating system. Full tables: `docs/results-*.md`; every run can be replayed in the Kickgate Console (`console/open.sh`).
+
+### Campaign 4: 50 runs, the culprit scan's hard cases and the reset path
+
+| Fault | **Kickgate** | Kickgate with the security policy |
+|---|---|---|
+| three-thread runaway job | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
+| server hogging for a client | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
+| unprivileged job that re-raises its priority | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
+| busy but fair job (control: no scan) | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
+| fault that survives reboots | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
+
+Rules and per-run outcomes: `docs/results-campaign4.md`.
+
+### Campaign 3: 60 runs, the shipped image, with and without the security policy
+
+| Fault | **Kickgate** | Kickgate with the security policy |
+|---|---|---|
+| healthy | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
+| one service livelocks | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
+| runaway job, 30 s | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
+| watchdog driver killed | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
+| two services wedge, no hog | 5/5 meet the rule — pass | not tested: the fault was not injected (disclosed) |
+| runaway job that never ends | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
+
+Rules and per-run outcomes: `docs/results-campaign3.md`.
 
 ### Campaign 2: 80 runs — a CPU hog above the services, and controls
 

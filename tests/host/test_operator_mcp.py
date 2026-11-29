@@ -20,6 +20,10 @@ RECORDS = [
     {"boot": 4, "event": "simultaneous-stall", "stalled": ["sampler", "uplink"], "culprit": CUL, "action": "demoted"},
     {"boot": 4, "event": "watchdog-driver-reconnected", "adopted_running_timer": True, "missed_kicks": False},
     {"boot": 4, "event": "register-refused", "service": "intruder", "pid": 9},
+    {"boot": 4, "event": "simultaneous-stall", "stalled": ["sampler"], "action": "stopped",
+     "culprit": {"pid": 88, "name": "logpack", "priority": 20, "demoted_to": 1, "stopped": True}},
+    {"boot": 4, "event": "simultaneous-stall", "stalled": ["uplink"], "action": "demoted",
+     "culprit": {"pid": 91, "name": "confq", "priority": 20, "demoted_to": 1, "via_server": {"pid": 90, "name": "confd"}}},
 ]
 CAUSE = {"station": "mast-1", "this_boot": None, "previous_boot": {"cause": "service-stalled", "service": "uplink", "stalled": ["uplink"],
                                                                    "culprit": None, "stalled_ms": 3400, "window_ms": 3000, "service_restarts": 2, "boot": 3}}
@@ -77,7 +81,9 @@ check("intruder" in rep, "impersonation follow-up")
 check("Boot 3 ended by Kickgate's decision: uplink made no progress" in rep, "last reset decision in words")
 check(r[5]["result"]["isError"] is True, "unknown station is an error")
 hist = json.loads(r[6]["result"]["content"][0]["text"])
-check(len(hist["timeline"]) == 5, "timeline")
-print(f"operator MCP: {11 - fails}/11 checks pass")
+check(len(hist["timeline"]) == 7, "timeline")
+check("'logpack' (pid 88) is PAUSED" in rep, "paused follow-up")
+check("kept the server 'confd' busy" in rep, "client-through-server follow-up")
+print(f"operator MCP: {13 - fails}/13 checks pass")
 srv.shutdown()
 sys.exit(1 if fails else 0)

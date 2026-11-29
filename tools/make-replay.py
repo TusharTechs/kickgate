@@ -55,7 +55,7 @@ def campaign(camp, seed):
                           "markers": markers, "history": hist})
     return {"name": camp, "version": cfg.get("version", 1), "note": res["note"], "runs": res["runs"],
             "arms": cfg["arms"], "faults": cfg["faults"], "pass": cfg.get("pass", {}),
-            "table": res["table"], "arm_B_verdict": res["arm_B_verdict"],
+            "table": res["table"], "arm_B_verdict": res["arm_B_verdict"], "verdicts": res.get("verdicts"),
             "false_resets_in_healthy_runs": res["false_resets_in_healthy_runs"], "scenarios": scenarios}
 
 

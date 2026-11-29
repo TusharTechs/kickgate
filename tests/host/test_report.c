@@ -82,7 +82,7 @@ static void test_metrics(void)
     /* every sample line belongs to a family declared with # TYPE */
     int types = 0;
     for (char *p = buf; (p = strstr(p, "# TYPE ")) != NULL; p++) types++;
-    CHECK(types == 17);
+    CHECK(types == 18);
     free(buf);
     buf = NULL;
     o = open_memstream(&buf, &len);

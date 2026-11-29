@@ -49,7 +49,5 @@ int kg_find_culprit(int min_priority, const char *const *protect, int nprotect, 
  * 0 if at least one thread was lowered */
 int kg_demote(kg_culprit_t *c, int priority);
 
-/* "name" or "prefix*" match against an executable base name */
-int kg_name_matches(const char *pattern, const char *name);
 
 #endif
