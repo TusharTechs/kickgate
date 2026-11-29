@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>code card</title>
+<style>
+  @font-face { font-family: "Space Grotesk"; font-weight: 700; src: url("../../console/fonts/space-grotesk-latin-700-normal.woff2") format("woff2"); }
+  html, body { margin: 0; height: 100%; background: #0B1622; color: #ECEFF2; font-family: "Space Grotesk", system-ui, sans-serif; }
+  body { display: grid; place-items: center; }
+  .w { width: 1180px; }
+  h2 { font-size: 30px; margin: 0 0 6px; letter-spacing: -.01em; }
+  .sub { color: #8597A8; font-size: 19px; margin: 0 0 18px; }
+  pre { margin: 0; background: #13212F; border: 1px solid #22364A; border-radius: 14px; padding: 22px 26px; font: 18px/1.5 ui-monospace, Menlo, monospace; color: #D7E0E8; white-space: pre-wrap; max-height: 520px; overflow: hidden; }
+  .q { color: #F5A623; } .ok { color: #19B39A; }
+</style></head>
+<body><div class="w"><h2 id="t"></h2><p class="sub" id="s"></p><pre id="c"></pre></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById('t').textContent = q.get('title') || '';
+  document.getElementById('s').textContent = q.get('sub') || '';
+  const esc = s => String(s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  /* lines starting with "> " are the question; "+ " highlighted */
+  document.getElementById('c').innerHTML = (q.get('code') || '').split('\n').map(l =>
+    l.startsWith('> ') ? `<span class="q">${esc(l)}</span>` : l.startsWith('+ ') ? `<span class="ok">${esc(l.slice(2))}</span>` : esc(l)).join('\n');
+</script></body></html>

@@ -89,7 +89,9 @@ def summarize(status):
     elif stalled:
         state, head = "recovering", f"{', '.join(stalled)} not doing work; Kickgate is acting."
     elif c and status.get("culprit_alive"):
-        state, head = "healthy-contained", f"All services working; {c['name']} (pid {c['pid']}) is held at priority {c.get('demoted_to')} after starving them."
+        state, head = "healthy-contained", (f"All services working; {c['name']} (pid {c['pid']}) is paused (SIGSTOP) after raising its priority again."
+                                            if c.get("stopped") else
+                                            f"All services working; {c['name']} (pid {c['pid']}) is held at priority {c.get('demoted_to')} after starving them.")
     else:
         state, head = "healthy", "All services working; the hardware watchdog is kicked on proof of progress."
     return {"state": state, "headline": head, "boot": k.get("boot"), "degraded": k.get("degraded"),

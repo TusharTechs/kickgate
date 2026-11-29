@@ -769,6 +769,7 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
   function parseHash() {
     const p = location.hash.replace(/^#/, '').split('/');
     const out = { mode: ['live', 'replay', 'evidence'].includes(p[0]) ? p[0] : null };
+    if (out.mode === 'live' && p[1] != null && p[1] !== '' && !isNaN(+p[1])) live.selected = +p[1];
     if (out.mode === 'replay') {
       if (p[1] != null && p[1] !== '' && !isNaN(+p[1])) out.camp = Math.min(campaigns().length - 1, +p[1]);
       if (p[2]) out.fault = p[2];
