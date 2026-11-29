@@ -589,7 +589,7 @@ allow user_root_t self:ability {
     setgid:0
     pathspace
     fork
-    signal:9,11,16,25
+    signal:9,11,16-17,25
     pgrp
     public_channel
     xprocess_query:20-22,24-25,29-30,33-34,37-38,43-44,48,1000

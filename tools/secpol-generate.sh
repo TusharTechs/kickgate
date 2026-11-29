@@ -17,6 +17,8 @@ sleep 10
 echo "exercising: the test harness (serial console, observer priority, slmctl)"
 T --put "$here/tests/target/kg-scenario.sh" /data/kg-scenario.sh >/dev/null
 T 'chmod +x /data/kg-scenario.sh; echo secpol-generate > /dev/ser1; on -p 29 slmctl "active -v" >/dev/null; kgctl work >/dev/null'
+echo "exercising: every signal the harness sends (SIGUSR1, SIGUSR2, SIGSEGV to the services)"
+T 'kgctl inject writer wedge >/dev/null; sleep 12; kill -USR2 $(slmctl "active -v" | awk '"'"'$1=="uplink"{print $NF}'"'"'); sleep 12; kgctl inject sampler livelock >/dev/null'; sleep 15
 echo "exercising: culprit scan and demotion (single thread, three threads, server for a client)"
 T 'nohup kgctl hog 20 12 >/dev/null 2>&1 &'; sleep 20
 T 'nohup logpack -p 20 -t 3 -s 12 >/dev/null 2>&1 &'; sleep 20
