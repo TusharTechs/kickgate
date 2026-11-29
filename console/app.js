@@ -803,6 +803,10 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
     if (h.mode) setMode(h.mode, true);
     if (h.mode === 'replay' && h.camp != null && campaigns()[h.camp] !== rp.camp) setCampaign(h.camp, h);
   });
+  // Input modality: a mouse or touch click on a dropdown should not draw the keyboard focus ring.
+  const htmlEl = document.documentElement;
+  addEventListener('pointerdown', () => { htmlEl.dataset.input = 'pointer'; }, true);
+  addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) htmlEl.dataset.input = 'keyboard'; }, true);
   window.addEventListener('resize', () => { if (state.mode === 'replay') go(rp.step); else if (state.mode === 'live') renderLiveStation(); });
 
   if (new URLSearchParams(location.search).get('kiosk')) document.body.classList.add('kiosk');
