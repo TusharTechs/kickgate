@@ -10,6 +10,17 @@
 <p align="center">A watchdog supervisor for QNX OS 8.0. It kicks the hardware watchdog only on proof of real work,<br>finds the job that is starving your services and lowers it before restarting anything,<br>and when a reset is the only option, it saves the reason first so the next boot can explain it.</p>
 
 <p align="center">
+  <a href="https://youtu.be/FsZJ-yd2kOU"><img alt="Demo video, 2 minutes 46 seconds, on YouTube" src="https://img.shields.io/badge/Demo%20video-2%3A46-E5484D?style=for-the-badge&labelColor=13212F&logo=youtube&logoColor=white"></a>
+  <a href="https://kickgate.vercel.app/#replay/1/F3p/compare"><img alt="Live demo: the Kickgate Console" src="https://img.shields.io/badge/Live%20demo-open-2F80ED?style=for-the-badge&labelColor=13212F&logo=vercel&logoColor=white"></a>
+  <a href="#evidence-of-qnx-use"><img alt="Runs on QNX OS 8.0" src="https://img.shields.io/badge/QNX%20OS-8.0-19B39A?style=for-the-badge&labelColor=13212F"></a>
+  <a href="#results"><img alt="Evaluation: 340 pre-registered runs" src="https://img.shields.io/badge/Evaluation-340%20pre--registered%20runs-2F80ED?style=for-the-badge&labelColor=13212F"></a>
+  <a href=".github/workflows/ci.yml"><img alt="Tests: 2,839 checks in CI" src="https://img.shields.io/badge/Tests-2%2C839%20checks-3FA66B?style=for-the-badge&labelColor=13212F&logo=githubactions&logoColor=white"></a>
+  <a href="docs/results-oracle1.md"><img alt="Driver oracle: 20 of 20 broken drivers caught" src="https://img.shields.io/badge/Driver%20oracle-20%2F20%20broken%20drivers%20caught-F5A623?style=for-the-badge&labelColor=13212F"></a>
+  <a href="tools/mcp/README.md"><img alt="Two MCP servers" src="https://img.shields.io/badge/MCP-2%20servers-8B5CF6?style=for-the-badge&labelColor=13212F&logo=modelcontextprotocol&logoColor=white"></a>
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-3FA66B?style=for-the-badge&labelColor=13212F"></a>
+</p>
+
+<p align="center">
   <a href="https://youtu.be/FsZJ-yd2kOU"><img src="docs/media/video-thumbnail.png" width="760" alt="Watch the Kickgate demo video on YouTube: the same fault under three watchdogs. A conventional kicker ends dead, restart-then-reset ends in a reset, Kickgate keeps working."></a><br>
   <sub>▶ <a href="https://youtu.be/FsZJ-yd2kOU"><b>Watch the demo (2:46)</b></a>: the whole project in under three minutes, recorded on QNX OS 8.0 · <a href="https://kickgate.vercel.app/#replay/1/F3p/compare"><b>Open the live console</b></a></sub>
 </p>
