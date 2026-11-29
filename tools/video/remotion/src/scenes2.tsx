@@ -244,14 +244,15 @@ export const Qnx: React.FC = () => {
         <Img src={staticFile("architecture-dark.svg")} style={{ width: 1600, borderRadius: 22 }} />
       </div>
       {marks.map((m) => {
-        const o = ramp(t, m.at, m.at + 0.35) * (1 - ramp(t, m.end - 0.25, m.end));
+        const o = ramp(t, m.at - 0.1, m.at + 0.2) * (1 - ramp(t, m.end, m.end + 0.15));
         if (o <= 0) return null;
         const [x, y, w, h] = m.box;
         return (
           <div key={m.text}>
             <div style={{ position: "absolute", left: X0 + x * K - 8, top: Y0 + y * K - 8, width: w * K + 16, height: h * K + 16, borderRadius: 18,
               border: `3px solid ${C.amber}`, boxShadow: `0 0 40px ${C.amber}55, inset 0 0 30px ${C.amber}22`, opacity: o }} />
-            <div style={{ position: "absolute", left: X0 + x * K, top: Y0 + (y + h) * K + 16, opacity: o }}>
+            {/* the label sits outside the diagram, so it never covers its text */}
+            <div style={{ position: "absolute", right: 160, top: 70, opacity: o }}>
               <Badge text={m.text} color={C.amber} size={24} />
             </div>
           </div>

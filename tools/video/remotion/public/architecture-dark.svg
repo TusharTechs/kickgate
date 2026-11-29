@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="t d" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
   <title id="t">Kickgate architecture</title>
-  <desc id="d">One QNX 8.0 station: station services report work progress to kickgated through libkgate and /dev/kickgate. kickgated's supervisor thread at priority 40 kicks the watchdog driver qwdtd at priority 50, which drives the hardware timer, restarts services through slm, scans /proc and lowers culprits with SchedSet, and saves causes and history in /data. kgwebd at priority 5 serves read-only telemetry to the Kickgate Console, Prometheus and the operator MCP server for AI assistants.</desc>
+  <desc id="d">One QNX 8.0 station: station services report work progress to kickgated through libkgate and /dev/kickgate. kickgated's supervisor thread at priority 40 kicks the hardware timer through the watchdog driver qwdtd (priority 50) only on proof of progress; it restarts services through slm, scans /proc and lowers culprits with SchedSet, and saves causes and history in /data. kgwebd at priority 5 serves read-only telemetry to the Kickgate Console, Prometheus and the operator MCP server for AI assistants.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6B7A"/></marker>
     <marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#19B39A"/></marker>
@@ -23,11 +23,11 @@
   <text x="696" y="149" font-size="11" fill="#C9D3DC" text-anchor="middle">i6300esb timer</text>
 
   <!-- qwdtd -->
-  <rect x="80" y="104" width="300" height="62" rx="10" fill="#13212F" stroke="#ECEFF2" stroke-width="1.5"/>
+  <rect x="80" y="104" width="420" height="62" rx="10" fill="#13212F" stroke="#ECEFF2" stroke-width="1.5"/>
   <text x="96" y="128" font-size="13" font-weight="700" fill="#ECEFF2">qwdtd  <tspan font-weight="400" fill="#5B6B7A" font-size="11">priority 50 · kg_qwdtd_t</tspan></text>
   <text x="96" y="148" font-size="11" fill="#B7C3CE">/dev/watchdog0 · only its armer may kick · adopts a running timer</text>
-  <path d="M380 135 H604" stroke="#F5A623" stroke-width="2.5" marker-end="url(#aa)"/>
-  <text x="492" y="127" font-size="11" fill="#F5A623" text-anchor="middle">kick</text>
+  <path d="M500 135 H604" stroke="#F5A623" stroke-width="2.5" marker-end="url(#aa)"/>
+  <text x="552" y="127" font-size="11" fill="#F5A623" text-anchor="middle">kick</text>
 
   <!-- kickgated -->
   <rect x="80" y="196" width="520" height="150" rx="12" fill="#12302C" stroke="#19B39A" stroke-width="2"/>
