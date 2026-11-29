@@ -29,3 +29,7 @@ Broken drivers rejected: **20/20**
 | m20 | timeout truncated to 16 bits before conversion | yes | B2 |
 
 Mutant labels m08 and m09 were reworded on 2026-11-29 to describe the access the mutant makes (non-exact width); their substitutions and verdicts are unchanged.
+
+## Independent reference: the Linux driver
+
+`experiments/oracle/linux-ref.py` boots Alpine Linux on the same emulated device, runs Linux's in-tree i6300esb driver under busybox's watchdog daemon, and hands QEMU's trace to the oracle. The oracle never saw that driver while its spec was written. Verdict under the current spec: **accepted** (`results/oracle1-linux-reference.json`), so the spec describes the device, not our driver. The first-pass verdict, made before a correction to the spec's rules P3 and P5, is kept on record in `results/oracle1-linux-reference-first-pass.json`.
