@@ -732,7 +732,7 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
     const totalRuns = campaigns().reduce((a, c) => a + c.runs, 0);
     const fr = campaigns().reduce((a, c) => a + c.false_resets_in_healthy_runs, 0);
     let h = `<div class="big-stats">
-      <div class="card"><b>${totalRuns}</b><span class="muted small">recorded runs on QNX 8.0, two pre-registered campaigns</span></div>
+      <div class="card"><b>${totalRuns}</b><span class="muted small">recorded runs on QNX 8.0, ${campaigns().length} pre-registered campaigns</span></div>
       <div class="card"><b>${fr}</b><span class="muted small">false resets in healthy runs</span></div>
       ${(() => {
         let pass = 0, total = 0, untested = 0;

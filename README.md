@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://youtu.be/FsZJ-yd2kOU"><img src="docs/media/video-thumbnail.png" width="760" alt="Watch the Kickgate demo video on YouTube: the same fault under three watchdogs. A conventional kicker ends dead, restart-then-reset ends in a reset, Kickgate keeps working."></a><br>
-  <sub>▶ <a href="https://youtu.be/FsZJ-yd2kOU"><b>Watch the demo (2:46)</b></a>: the whole project in under three minutes, recorded on QNX OS 8.0.</sub>
+  <sub>▶ <a href="https://youtu.be/FsZJ-yd2kOU"><b>Watch the demo (2:46)</b></a>: the whole project in under three minutes, recorded on QNX OS 8.0 · <a href="https://kickgate.vercel.app/#replay/1/F3p/compare"><b>Open the live console</b></a></sub>
 </p>
 
 ## Links
@@ -19,7 +19,7 @@
 | What | Where |
 |---|---|
 | Demo video | [youtu.be/FsZJ-yd2kOU](https://youtu.be/FsZJ-yd2kOU) (2:46, English captions) |
-| Kickgate Console | [`console/`](console/): open `console/index.html` in any browser, or `console/open.sh`; recorded incidents, no QNX licence needed |
+| Live Kickgate Console | **[kickgate.vercel.app](https://kickgate.vercel.app/#replay/1/F3p/compare)**: the recorded QNX runs replayed side by side, plus the [evidence](https://kickgate.vercel.app/#evidence); nothing to install (offline copy: [`console/`](console/)) |
 | Results | [summary](#results) · per campaign: [1](docs/results-campaign1.md), [2](docs/results-campaign2.md), [3](docs/results-campaign3.md), [3b](docs/results-campaign3b.md), [4](docs/results-campaign4.md), [oracle](docs/results-oracle1.md) · raw verdicts: [`results/`](results/) |
 | Pre-registered thresholds | [`scenarios/`](scenarios/): committed before each campaign ran, with disclosures |
 | Architecture | [diagram and how it works](#how-it-works) |
@@ -207,7 +207,7 @@ cd kickgate
 console/open.sh
 ```
 
-Or open `console/index.html` directly in any modern browser (on Windows, double-click it). Nothing to install, no network needed.
+Or open `console/index.html` directly in any modern browser (on Windows, double-click it). Nothing to install, no network needed. The same page is hosted at [kickgate.vercel.app](https://kickgate.vercel.app).
 
 **2. The tests CI runs.** The decision core, the reports, the culprit picker and both MCP servers:
 
