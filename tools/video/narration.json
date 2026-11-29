@@ -1,0 +1,51 @@
+{
+  "voice": "af_heart",
+  "speed": 1.0,
+  "note": "One entry per scene; 'say' is what Kokoro reads (spelled for pronunciation). Captions are derived from it sentence by sentence (see ~/Developer/kg-video/tts.py DISPLAY map), so they always match the voice.",
+  "scenes": [
+    {
+      "id": "hook",
+      "say": "Same fault. Three supervisors. A runaway job takes the CPU from every service on this Q N X station. A conventional watchdog keeps kicking. The station looks alive, and does nothing. Restarting doesn't help, so the machine resets. Kickgate finds the job, and lowers it. Nothing restarts."
+    },
+    {
+      "id": "title",
+      "say": "This is Kickgate. It keeps unattended Q N X systems working. Not just alive."
+    },
+    {
+      "id": "problem",
+      "say": "Rail wayside controllers, substation gateways and remote monitoring stations run for months with nobody on site. They fail quietly, in two ways. A watchdog that only checks that something is alive misses a system that has stopped working. And when the watchdog finally fires, the reboot erases the reason."
+    },
+    {
+      "id": "progress",
+      "say": "Kickgate makes every critical service prove progress. Each service's own work loop reports a counter that must keep advancing, and Kickgate kicks the hardware watchdog only while every counter moves. When one stops, Kickgate restarts that service, then its group."
+    },
+    {
+      "id": "culprit",
+      "say": "When several services stop at once, Kickgate asks why. On Q N X, strict priority makes that answerable. Kickgate reads every thread through slash proc, and finds the process taking the CPU above the services. All of its threads, or the client that a busy server is working for. It lowers that process with sched set. A job that raises its priority again is paused."
+    },
+    {
+      "id": "reset",
+      "say": "If nothing helps, Kickgate saves the reason, stops kicking, and lets the hardware reset the machine. The next boot reads the reason back. After three resets in a row, Kickgate stops resetting, keeps the healthy services running, and retries only the faulty one."
+    },
+    {
+      "id": "real",
+      "say": "This is Q N X eight running in an emulator. A runaway job starts at priority twenty. Kickgate lowers it to priority one, and explains what happened, in plain English."
+    },
+    {
+      "id": "fleet",
+      "say": "Every station serves read-only telemetry, and the Kickgate Console shows the whole fleet, live. An A I assistant can ask which stations need attention, and why, through read-only tools. The station decides. The A I explains."
+    },
+    {
+      "id": "qnx",
+      "say": "Kickgate is built from Q N X parts. Resource managers. The system launch monitor. A watchdog driver that can be restarted, and adopts the running timer. And a security policy that gives each component only what it used."
+    },
+    {
+      "id": "evidence",
+      "say": "Every result comes from pre-registered campaigns. Three hundred and forty runs on Q N X eight, including the rule we failed the first time, and the fix. And a driver oracle judges our watchdog driver from the emulator's own trace."
+    },
+    {
+      "id": "close",
+      "say": "Kickgate. Keep it working."
+    }
+  ]
+}
