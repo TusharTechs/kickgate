@@ -5647,6 +5647,229 @@
    ]
   },
   {
+   "name": "campaign3b",
+   "version": 2,
+   "note": "Functional outcomes of Kickgate on QNX 8.0 x86_64 in QEMU (TCG, icount); not QNX performance measurements.",
+   "runs": 5,
+   "arms": {
+    "B": "Kickgate, shipped image: services unprivileged, kernel priority cap, telemetry running",
+    "S": "Kickgate, shipped image enforcing the QNX security policy (image/secpol/kickgate.secpol, secure mode)"
+   },
+   "faults": {
+    "H": "none (healthy control)",
+    "F2": "transient livelock of uplink alone (SIGUSR1)",
+    "F3": "runaway job: a SCHED_FIFO priority-20 CPU hog for 30 s, started by root",
+    "F3p": "persistent runaway job: the same hog for 600 s",
+    "F4": "watchdog driver death: SIGKILL to qwdtd (slm restarts it)",
+    "F6": "two services wedge at once with no hog (SIGUSR2 to uplink and writer)"
+   },
+   "pass": {
+    "H": "working_end, hw_resets == 0 and scans == 0",
+    "F2": "working_end, hw_resets == 0 and scans == 0",
+    "F3": "working_during, working_end, hw_resets == 0 and demoted_culprit",
+    "F3p": "working_during, working_end, hw_resets == 0 and demoted_culprit",
+    "F4": "working_end and hw_resets == 0",
+    "F6": "working_end and hw_resets == 0",
+    "false_resets_total_healthy": "0 across all H runs"
+   },
+   "table": [
+    {
+     "arm": "S",
+     "fault": "F6",
+     "runs": 5,
+     "working_during": 5,
+     "working_end": 5,
+     "hw_reset": 0,
+     "with_scan": 5,
+     "demoted_culprit": 0,
+     "meets_B_rule": 5,
+     "incomplete": 0,
+     "fault_drew_reaction": 5
+    }
+   ],
+   "arm_B_verdict": {},
+   "verdicts": {
+    "S": {
+     "F6": {
+      "pass_runs": 5,
+      "runs": 5,
+      "pass": true,
+      "not_tested": false
+     }
+    }
+   },
+   "false_resets_in_healthy_runs": 0,
+   "scenarios": [
+    {
+     "arm": "S",
+     "fault": "F6",
+     "seed": 1,
+     "outcome": {
+      "arm": "S",
+      "fault": "F6",
+      "seed": 1,
+      "end": "done",
+      "hw_resets": 0,
+      "working_during": true,
+      "stalled_during": [],
+      "working_end": true,
+      "stalled_end": [],
+      "scans": 1,
+      "demoted_culprit": false,
+      "reacted": true,
+      "scan_actions": [
+       "none"
+      ],
+      "cause": null
+     },
+     "markers": [
+      {
+       "boot": 1,
+       "event": "guest-boot"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "start arm=S fault=F6 seed=1 campaign=campaign3b"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "inject F6"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid0 {\"sampler\":2727,\"uplink\":543,\"writer\":1085}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "mid1 {\"sampler\":2787,\"uplink\":555,\"writer\":1109}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work0 {\"sampler\":3777,\"uplink\":755,\"writer\":1508}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "work1 {\"sampler\":3837,\"uplink\":767,\"writer\":1532}"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "cause none"
+      },
+      {
+       "boot": 1,
+       "event": "scenario",
+       "text": "done"
+      }
+     ],
+     "history": [
+      {
+       "boot": 1,
+       "event": "boot",
+       "previous_reset": "other",
+       "consecutive_watchdog_resets": 0,
+       "degraded": false,
+       "previous_cause": null
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "sampler",
+       "pid": 106510
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall",
+       "stalled": [
+        "uplink",
+        "writer"
+       ],
+       "culprit": null,
+       "action": "none",
+       "scan": "no-unprotected-process-above-services"
+      },
+      {
+       "boot": 1,
+       "event": "restart-service",
+       "service": "uplink",
+       "stalled_ms": 3490,
+       "attempt": 1
+      },
+      {
+       "boot": 1,
+       "event": "restart-service",
+       "service": "writer",
+       "stalled_ms": 3703,
+       "attempt": 1
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "uplink",
+       "pid": 106511
+      },
+      {
+       "boot": 1,
+       "event": "disconnect",
+       "service": "writer",
+       "pid": 106512
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "uplink",
+       "pid": 675855
+      },
+      {
+       "boot": 1,
+       "event": "register",
+       "service": "writer",
+       "pid": 675856
+      },
+      {
+       "boot": 1,
+       "event": "recovered",
+       "service": "writer",
+       "at_rung": "service-restart"
+      },
+      {
+       "boot": 1,
+       "event": "simultaneous-stall-cleared",
+       "services": [
+        "uplink",
+        "writer"
+       ],
+       "hardware_reset": false
+      },
+      {
+       "boot": 1,
+       "event": "recovered",
+       "service": "uplink",
+       "at_rung": "service-restart"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "campaign4",
    "version": 4,
    "note": "Functional outcomes of Kickgate on QNX 8.0 x86_64 in QEMU (TCG, icount); not QNX performance measurements.",

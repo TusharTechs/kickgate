@@ -77,7 +77,7 @@ Rules and per-run outcomes: `docs/results-campaign4.md`.
 | one service livelocks | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
 | runaway job, 30 s | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
 | watchdog driver killed | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
-| two services wedge, no hog | 5/5 meet the rule — pass | not tested: the fault was not injected (disclosed) |
+| two services wedge, no hog | 5/5 meet the rule — pass | not tested in campaign3 (fault not injected); re-tested in campaign3b: 5/5 — pass |
 | runaway job that never ends | 5/5 meet the rule — pass | 5/5 meet the rule — pass |
 
 Rules and per-run outcomes: `docs/results-campaign3.md`.

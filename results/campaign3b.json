@@ -1,0 +1,124 @@
+{
+ "campaign": "campaign3b",
+ "note": "Functional outcomes of Kickgate on QNX 8.0 x86_64 in QEMU (TCG, icount); not QNX performance measurements.",
+ "runs": 5,
+ "table": [
+  {
+   "arm": "S",
+   "fault": "F6",
+   "runs": 5,
+   "working_during": 5,
+   "working_end": 5,
+   "hw_reset": 0,
+   "with_scan": 5,
+   "demoted_culprit": 0,
+   "meets_B_rule": 5,
+   "incomplete": 0,
+   "fault_drew_reaction": 5
+  }
+ ],
+ "arm_B_verdict": {},
+ "false_resets_in_healthy_runs": 0,
+ "per_run": [
+  {
+   "arm": "S",
+   "fault": "F6",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "none"
+   ],
+   "cause": null
+  },
+  {
+   "arm": "S",
+   "fault": "F6",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "none"
+   ],
+   "cause": null
+  },
+  {
+   "arm": "S",
+   "fault": "F6",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "none"
+   ],
+   "cause": null
+  },
+  {
+   "arm": "S",
+   "fault": "F6",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "none"
+   ],
+   "cause": null
+  },
+  {
+   "arm": "S",
+   "fault": "F6",
+   "seed": 5,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "none"
+   ],
+   "cause": null
+  }
+ ],
+ "verdicts": {
+  "S": {
+   "F6": {
+    "pass_runs": 5,
+    "runs": 5,
+    "pass": true,
+    "not_tested": false
+   }
+  }
+ }
+}

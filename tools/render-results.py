@@ -64,7 +64,9 @@ def main() -> int:
             cells = []
             for a in ("B", "S"):
                 v = (vs.get(a) or {}).get(f)
-                cells.append("–" if not v else ("not tested: the fault was not injected (disclosed)" if v.get("not_tested")
+                retest = (load(name + "b") or {}).get("verdicts", {}).get(a, {}).get(f) if v and v.get("not_tested") else None
+                cells.append("–" if not v else (f"not tested in {name} (fault not injected); re-tested in {name}b: {retest['pass_runs']}/{retest['runs']} — {'pass' if retest['pass'] else '**FAIL**'}" if retest
+                             else "not tested: the fault was not injected (disclosed)" if v.get("not_tested")
                              else f"{v['pass_runs']}/{v['runs']} meet the rule — {'pass' if v['pass'] else '**FAIL**'}"))
             out.append(f"| {fnames.get(f, f)} | " + " | ".join(cells) + " |")
         out += ["", f"Rules and per-run outcomes: `docs/results-{name}.md`.", ""]
