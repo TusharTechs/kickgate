@@ -95,6 +95,10 @@ def outcome2(rd):
         "working_during": None if mid_stalled is None else not mid_stalled, "stalled_during": mid_stalled,
         "working_end": None if end_stalled is None else not end_stalled, "stalled_end": end_stalled,
         "scans": len(scans), "demoted_culprit": demoted,
+        # validity check (added 2026-11-29, after campaign 3; it changes no pass rule): did the injected
+        # fault draw any reaction from kickgated? A fault that never reached the station tests nothing.
+        "reacted": any(e.get("event") in ("restart-service", "restart-group", "simultaneous-stall", "stop-kicking",
+                                          "watchdog-driver-reconnected") for e in events),
         "scan_actions": [e.get("action") for e in scans],
         "cause": json.loads(cause_txt) if cause_txt.startswith("{") else (None if cause_txt == "none" else cause_txt),
     }
@@ -129,10 +133,13 @@ def main2(camp, cfg) -> int:
             "with_scan": sum(1 for r in rs if r["scans"] > 0), "demoted_culprit": count(rs, "demoted_culprit"),
             "meets_B_rule": sum(1 for r in rs if judge2(fault, r)),
             "incomplete": sum(1 for r in rs if r["working_end"] is None),
+            "fault_drew_reaction": sum(1 for r in rs if r.get("reacted")),
         })
     judged = cfg.get("judged_arms", ["B"])
     verdicts = {a: {row["fault"]: {"pass_runs": row["meets_B_rule"], "runs": row["runs"],
-                                   "pass": row["runs"] > 0 and row["meets_B_rule"] >= 9 * row["runs"] / 10}
+                                   "pass": row["runs"] > 0 and row["meets_B_rule"] >= 9 * row["runs"] / 10
+                                           and not (row["fault"] != "H" and row["fault_drew_reaction"] == 0),
+                                   "not_tested": row["fault"] != "H" and row["fault_drew_reaction"] == 0}
                     for row in table if row["arm"] == a} for a in judged}
     verdict = verdicts.get("B", {})
     false_resets = sum(r["hw_resets"] for r in runs if r["fault"] == "H")
@@ -150,23 +157,29 @@ def main2(camp, cfg) -> int:
              f"code were committed before the first run (`scenarios/{camp}/thresholds.toml`). Outcomes are functional "
              "behaviour of Kickgate on QNX 8.0 x86_64 in QEMU (TCG, `-icount`); work is observed independently of "
              "kickgated. They are not QNX performance measurements.", "",
-             "| Arm | Fault | Runs | Working during the fault | Working at the end | Hardware reset | Culprit scan | Hog named and demoted |",
-             "|---|---|---|---|---|---|---|---|"]
+             "| Arm | Fault | Runs | Working during the fault | Working at the end | Hardware reset | Culprit scan | Hog named and demoted | Fault drew a reaction |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for row in table:
         n = row["runs"]
         lines.append(f"| {row['arm']} | {row['fault']} | {n} | {row['working_during']}/{n} | {row['working_end']}/{n} | "
-                     f"{row['hw_reset']}/{n} | {row['with_scan']}/{n} | {row['demoted_culprit']}/{n} |")
+                     f"{row['hw_reset']}/{n} | {row['with_scan']}/{n} | {row['demoted_culprit']}/{n} | "
+                     f"{'–' if row['fault'] == 'H' else str(row['fault_drew_reaction']) + '/' + str(n)} |")
     lines += ["", f"False resets across all healthy (H) runs: **{false_resets}**"]
     for a, vs in verdicts.items():
         lines += ["", f"Arm {a} against the pre-registered rules:", ""]
         for f, v in sorted(vs.items()):
-            lines.append(f"- {f}: {v['pass_runs']}/{v['runs']} — {'pass' if v['pass'] else 'FAIL'} ({cfg['pass'][f]})")
+            if v.get("not_tested"):
+                lines.append(f"- {f}: NOT TESTED — the injected fault drew no reaction in any run, so the "
+                             f"{v['pass_runs']}/{v['runs']} that meet the rule are not counted ({cfg['pass'][f]})")
+            else:
+                lines.append(f"- {f}: {v['pass_runs']}/{v['runs']} — {'pass' if v['pass'] else 'FAIL'} ({cfg['pass'][f]})")
     notes = os.path.join(HERE, "scenarios", camp, "disclosures.md")
     if os.path.exists(notes):
         lines += ["", open(notes).read().strip()]
     lines += ["", "Arms:", ""] + [f"- **{k}**: {v}" for k, v in cfg["arms"].items()]
     lines += ["", "Faults:", ""] + [f"- **{k}**: {v}" for k, v in cfg["faults"].items()]
-    lines += ["", "Expected contrasts (stated before running):", ""] + [f"- **{k}**: {v}" for k, v in cfg["expected_contrasts"].items()]
+    if cfg.get("expected_contrasts"):
+        lines += ["", "Expected contrasts (stated before running):", ""] + [f"- **{k}**: {v}" for k, v in cfg["expected_contrasts"].items()]
     open(os.path.join(HERE, "docs", f"results-{camp}.md"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines[4:4 + len(table) + 2 + 4 + len(verdict)]))
     return 0

@@ -9,3 +9,8 @@ Disclosures:
   Kickgate's code and the thresholds were not changed after the pilots.
 - Arm S is Kickgate's behaviour on an image that enforces the security policy; it is not a measurement of
   the policy mechanism.
+- **Arm S, fault F6 was not tested.** Its fault is sent as SIGUSR2 from the harness's shell, and the security policy
+  (recorded while the harness never sent SIGUSR2) did not grant that signal, so the services were never wedged:
+  no run shows any reaction from kickgated. The five runs meet the rule vacuously and are reported as NOT TESTED.
+  Found after the campaign; a validity column ("fault drew a reaction", added 2026-11-29, changing no pass rule)
+  now marks such cells in every version-2 report.

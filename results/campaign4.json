@@ -1,0 +1,1814 @@
+{
+ "campaign": "campaign4",
+ "version": 4,
+ "note": "Functional outcomes of Kickgate on QNX 8.0 x86_64 in QEMU (TCG, icount); not QNX performance measurements.",
+ "runs": 50,
+ "table": [
+  {
+   "arm": "B",
+   "fault": "F10",
+   "runs": 5,
+   "working_during": 5,
+   "working_end": 5,
+   "hw_reset": 0,
+   "with_scan": 0,
+   "demoted_culprit": 0,
+   "stopped": 0,
+   "degraded": 0,
+   "meets_rule": 5
+  },
+  {
+   "arm": "B",
+   "fault": "F11",
+   "runs": 5,
+   "working_during": 0,
+   "working_end": 0,
+   "hw_reset": 5,
+   "with_scan": 0,
+   "demoted_culprit": 0,
+   "stopped": 0,
+   "degraded": 5,
+   "meets_rule": 5
+  },
+  {
+   "arm": "B",
+   "fault": "F7",
+   "runs": 5,
+   "working_during": 5,
+   "working_end": 5,
+   "hw_reset": 0,
+   "with_scan": 5,
+   "demoted_culprit": 5,
+   "stopped": 0,
+   "degraded": 0,
+   "meets_rule": 5
+  },
+  {
+   "arm": "B",
+   "fault": "F8",
+   "runs": 5,
+   "working_during": 5,
+   "working_end": 5,
+   "hw_reset": 0,
+   "with_scan": 5,
+   "demoted_culprit": 5,
+   "stopped": 0,
+   "degraded": 0,
+   "meets_rule": 5
+  },
+  {
+   "arm": "B",
+   "fault": "F9",
+   "runs": 5,
+   "working_during": 5,
+   "working_end": 5,
+   "hw_reset": 0,
+   "with_scan": 5,
+   "demoted_culprit": 5,
+   "stopped": 5,
+   "degraded": 0,
+   "meets_rule": 5
+  },
+  {
+   "arm": "S",
+   "fault": "F10",
+   "runs": 5,
+   "working_during": 5,
+   "working_end": 5,
+   "hw_reset": 0,
+   "with_scan": 0,
+   "demoted_culprit": 0,
+   "stopped": 0,
+   "degraded": 0,
+   "meets_rule": 5
+  },
+  {
+   "arm": "S",
+   "fault": "F11",
+   "runs": 5,
+   "working_during": 0,
+   "working_end": 0,
+   "hw_reset": 5,
+   "with_scan": 0,
+   "demoted_culprit": 0,
+   "stopped": 0,
+   "degraded": 5,
+   "meets_rule": 5
+  },
+  {
+   "arm": "S",
+   "fault": "F7",
+   "runs": 5,
+   "working_during": 5,
+   "working_end": 5,
+   "hw_reset": 0,
+   "with_scan": 5,
+   "demoted_culprit": 5,
+   "stopped": 0,
+   "degraded": 0,
+   "meets_rule": 5
+  },
+  {
+   "arm": "S",
+   "fault": "F8",
+   "runs": 5,
+   "working_during": 5,
+   "working_end": 5,
+   "hw_reset": 0,
+   "with_scan": 5,
+   "demoted_culprit": 5,
+   "stopped": 0,
+   "degraded": 0,
+   "meets_rule": 5
+  },
+  {
+   "arm": "S",
+   "fault": "F9",
+   "runs": 5,
+   "working_during": 5,
+   "working_end": 5,
+   "hw_reset": 0,
+   "with_scan": 5,
+   "demoted_culprit": 5,
+   "stopped": 5,
+   "degraded": 0,
+   "meets_rule": 5
+  }
+ ],
+ "arm_B_verdict": {
+  "F10": {
+   "pass_runs": 5,
+   "runs": 5,
+   "pass": true
+  },
+  "F11": {
+   "pass_runs": 5,
+   "runs": 5,
+   "pass": true
+  },
+  "F7": {
+   "pass_runs": 5,
+   "runs": 5,
+   "pass": true
+  },
+  "F8": {
+   "pass_runs": 5,
+   "runs": 5,
+   "pass": true
+  },
+  "F9": {
+   "pass_runs": 5,
+   "runs": 5,
+   "pass": true
+  }
+ },
+ "verdicts": {
+  "B": {
+   "F10": {
+    "pass_runs": 5,
+    "runs": 5,
+    "pass": true
+   },
+   "F11": {
+    "pass_runs": 5,
+    "runs": 5,
+    "pass": true
+   },
+   "F7": {
+    "pass_runs": 5,
+    "runs": 5,
+    "pass": true
+   },
+   "F8": {
+    "pass_runs": 5,
+    "runs": 5,
+    "pass": true
+   },
+   "F9": {
+    "pass_runs": 5,
+    "runs": 5,
+    "pass": true
+   }
+  },
+  "S": {
+   "F10": {
+    "pass_runs": 5,
+    "runs": 5,
+    "pass": true
+   },
+   "F11": {
+    "pass_runs": 5,
+    "runs": 5,
+    "pass": true
+   },
+   "F7": {
+    "pass_runs": 5,
+    "runs": 5,
+    "pass": true
+   },
+   "F8": {
+    "pass_runs": 5,
+    "runs": 5,
+    "pass": true
+   },
+   "F9": {
+    "pass_runs": 5,
+    "runs": 5,
+    "pass": true
+   }
+  }
+ },
+ "false_resets_in_healthy_runs": 0,
+ "per_run": [
+  {
+   "arm": "B",
+   "fault": "F10",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": false,
+   "scan_actions": [],
+   "cause": null,
+   "culprits": [],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F10",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": false,
+   "scan_actions": [],
+   "cause": null,
+   "culprits": [],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F10",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": false,
+   "scan_actions": [],
+   "cause": null,
+   "culprits": [],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F10",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": false,
+   "scan_actions": [],
+   "cause": null,
+   "culprits": [],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F10",
+   "seed": 5,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": false,
+   "scan_actions": [],
+   "cause": null,
+   "culprits": [],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F11",
+   "seed": 1,
+   "end": "reset",
+   "hw_resets": 3,
+   "working_during": false,
+   "stalled_during": [
+    "uplink"
+   ],
+   "working_end": false,
+   "stalled_end": [
+    "uplink"
+   ],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [],
+   "cause": {
+    "cause": "service-stalled",
+    "service": "uplink",
+    "component": "uplink",
+    "group": "station",
+    "stalled": [
+     "uplink"
+    ],
+    "culprit": null,
+    "mode": "progress",
+    "stalled_ms": 3491,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 0,
+    "connected": true,
+    "boot": 3,
+    "uptime_ms": 15387,
+    "decision": "stopped kicking the hardware watchdog"
+   },
+   "culprits": [],
+   "degraded": true,
+   "causes_name_uplink": true,
+   "n_causes": 3
+  },
+  {
+   "arm": "B",
+   "fault": "F11",
+   "seed": 2,
+   "end": "reset",
+   "hw_resets": 3,
+   "working_during": false,
+   "stalled_during": [
+    "uplink"
+   ],
+   "working_end": false,
+   "stalled_end": [
+    "uplink"
+   ],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [],
+   "cause": {
+    "cause": "service-stalled",
+    "service": "uplink",
+    "component": "uplink",
+    "group": "station",
+    "stalled": [
+     "uplink"
+    ],
+    "culprit": null,
+    "mode": "progress",
+    "stalled_ms": 3492,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 0,
+    "connected": true,
+    "boot": 3,
+    "uptime_ms": 15378,
+    "decision": "stopped kicking the hardware watchdog"
+   },
+   "culprits": [],
+   "degraded": true,
+   "causes_name_uplink": true,
+   "n_causes": 3
+  },
+  {
+   "arm": "B",
+   "fault": "F11",
+   "seed": 3,
+   "end": "reset",
+   "hw_resets": 3,
+   "working_during": false,
+   "stalled_during": [
+    "uplink"
+   ],
+   "working_end": false,
+   "stalled_end": [
+    "uplink"
+   ],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [],
+   "cause": {
+    "cause": "service-stalled",
+    "service": "uplink",
+    "component": "uplink",
+    "group": "station",
+    "stalled": [
+     "uplink"
+    ],
+    "culprit": null,
+    "mode": "progress",
+    "stalled_ms": 3491,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 0,
+    "connected": true,
+    "boot": 3,
+    "uptime_ms": 15492,
+    "decision": "stopped kicking the hardware watchdog"
+   },
+   "culprits": [],
+   "degraded": true,
+   "causes_name_uplink": true,
+   "n_causes": 3
+  },
+  {
+   "arm": "B",
+   "fault": "F11",
+   "seed": 4,
+   "end": "reset",
+   "hw_resets": 3,
+   "working_during": false,
+   "stalled_during": [
+    "uplink"
+   ],
+   "working_end": false,
+   "stalled_end": [
+    "uplink"
+   ],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [],
+   "cause": {
+    "cause": "service-stalled",
+    "service": "uplink",
+    "component": "uplink",
+    "group": "station",
+    "stalled": [
+     "uplink"
+    ],
+    "culprit": null,
+    "mode": "progress",
+    "stalled_ms": 3490,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 0,
+    "connected": true,
+    "boot": 3,
+    "uptime_ms": 15492,
+    "decision": "stopped kicking the hardware watchdog"
+   },
+   "culprits": [],
+   "degraded": true,
+   "causes_name_uplink": true,
+   "n_causes": 3
+  },
+  {
+   "arm": "B",
+   "fault": "F11",
+   "seed": 5,
+   "end": "reset",
+   "hw_resets": 3,
+   "working_during": false,
+   "stalled_during": [
+    "uplink"
+   ],
+   "working_end": false,
+   "stalled_end": [
+    "uplink"
+   ],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [],
+   "cause": {
+    "cause": "service-stalled",
+    "service": "uplink",
+    "component": "uplink",
+    "group": "station",
+    "stalled": [
+     "uplink"
+    ],
+    "culprit": null,
+    "mode": "progress",
+    "stalled_ms": 3483,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 0,
+    "connected": true,
+    "boot": 3,
+    "uptime_ms": 15388,
+    "decision": "stopped kicking the hardware watchdog"
+   },
+   "culprits": [],
+   "degraded": true,
+   "causes_name_uplink": true,
+   "n_causes": 3
+  },
+  {
+   "arm": "B",
+   "fault": "F7",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F7",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F7",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F7",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F7",
+   "seed": 5,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F8",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "confq",
+     "via": "confd",
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F8",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "confq",
+     "via": "confd",
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F8",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "confq",
+     "via": "confd",
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F8",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "confq",
+     "via": "confd",
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F8",
+   "seed": 5,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "confq",
+     "via": "confd",
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F9",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 3,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted",
+    "stopped",
+    "stopped"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F9",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 3,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted",
+    "stopped",
+    "stopped"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F9",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 3,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted",
+    "stopped",
+    "stopped"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F9",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 3,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted",
+    "stopped",
+    "stopped"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "B",
+   "fault": "F9",
+   "seed": 5,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 3,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted",
+    "stopped",
+    "stopped"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F10",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": false,
+   "scan_actions": [],
+   "cause": null,
+   "culprits": [],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F10",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": false,
+   "scan_actions": [],
+   "cause": null,
+   "culprits": [],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F10",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": false,
+   "scan_actions": [],
+   "cause": null,
+   "culprits": [],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F10",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": false,
+   "scan_actions": [],
+   "cause": null,
+   "culprits": [],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F10",
+   "seed": 5,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": false,
+   "scan_actions": [],
+   "cause": null,
+   "culprits": [],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F11",
+   "seed": 1,
+   "end": "reset",
+   "hw_resets": 3,
+   "working_during": false,
+   "stalled_during": [
+    "uplink"
+   ],
+   "working_end": false,
+   "stalled_end": [
+    "uplink"
+   ],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [],
+   "cause": {
+    "cause": "service-stalled",
+    "service": "uplink",
+    "component": "uplink",
+    "group": "station",
+    "stalled": [
+     "uplink"
+    ],
+    "culprit": null,
+    "mode": "progress",
+    "stalled_ms": 3464,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 0,
+    "connected": true,
+    "boot": 3,
+    "uptime_ms": 15438,
+    "decision": "stopped kicking the hardware watchdog"
+   },
+   "culprits": [],
+   "degraded": true,
+   "causes_name_uplink": true,
+   "n_causes": 3
+  },
+  {
+   "arm": "S",
+   "fault": "F11",
+   "seed": 2,
+   "end": "reset",
+   "hw_resets": 3,
+   "working_during": false,
+   "stalled_during": [
+    "uplink"
+   ],
+   "working_end": false,
+   "stalled_end": [
+    "uplink"
+   ],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [],
+   "cause": {
+    "cause": "service-stalled",
+    "service": "uplink",
+    "component": "uplink",
+    "group": "station",
+    "stalled": [
+     "uplink"
+    ],
+    "culprit": null,
+    "mode": "progress",
+    "stalled_ms": 3491,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 0,
+    "connected": true,
+    "boot": 3,
+    "uptime_ms": 15644,
+    "decision": "stopped kicking the hardware watchdog"
+   },
+   "culprits": [],
+   "degraded": true,
+   "causes_name_uplink": true,
+   "n_causes": 3
+  },
+  {
+   "arm": "S",
+   "fault": "F11",
+   "seed": 3,
+   "end": "reset",
+   "hw_resets": 3,
+   "working_during": false,
+   "stalled_during": [
+    "uplink"
+   ],
+   "working_end": false,
+   "stalled_end": [
+    "uplink"
+   ],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [],
+   "cause": {
+    "cause": "service-stalled",
+    "service": "uplink",
+    "component": "uplink",
+    "group": "station",
+    "stalled": [
+     "uplink"
+    ],
+    "culprit": null,
+    "mode": "progress",
+    "stalled_ms": 3491,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 0,
+    "connected": true,
+    "boot": 3,
+    "uptime_ms": 15341,
+    "decision": "stopped kicking the hardware watchdog"
+   },
+   "culprits": [],
+   "degraded": true,
+   "causes_name_uplink": true,
+   "n_causes": 3
+  },
+  {
+   "arm": "S",
+   "fault": "F11",
+   "seed": 4,
+   "end": "reset",
+   "hw_resets": 3,
+   "working_during": false,
+   "stalled_during": [
+    "uplink"
+   ],
+   "working_end": false,
+   "stalled_end": [
+    "uplink"
+   ],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [],
+   "cause": {
+    "cause": "service-stalled",
+    "service": "uplink",
+    "component": "uplink",
+    "group": "station",
+    "stalled": [
+     "uplink"
+    ],
+    "culprit": null,
+    "mode": "progress",
+    "stalled_ms": 3488,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 0,
+    "connected": true,
+    "boot": 3,
+    "uptime_ms": 15336,
+    "decision": "stopped kicking the hardware watchdog"
+   },
+   "culprits": [],
+   "degraded": true,
+   "causes_name_uplink": true,
+   "n_causes": 3
+  },
+  {
+   "arm": "S",
+   "fault": "F11",
+   "seed": 5,
+   "end": "reset",
+   "hw_resets": 3,
+   "working_during": false,
+   "stalled_during": [
+    "uplink"
+   ],
+   "working_end": false,
+   "stalled_end": [
+    "uplink"
+   ],
+   "scans": 0,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [],
+   "cause": {
+    "cause": "service-stalled",
+    "service": "uplink",
+    "component": "uplink",
+    "group": "station",
+    "stalled": [
+     "uplink"
+    ],
+    "culprit": null,
+    "mode": "progress",
+    "stalled_ms": 3489,
+    "window_ms": 3000,
+    "service_restarts": 2,
+    "group_restarted": true,
+    "last_work": 0,
+    "connected": true,
+    "boot": 3,
+    "uptime_ms": 15341,
+    "decision": "stopped kicking the hardware watchdog"
+   },
+   "culprits": [],
+   "degraded": true,
+   "causes_name_uplink": true,
+   "n_causes": 3
+  },
+  {
+   "arm": "S",
+   "fault": "F7",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F7",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F7",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F7",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F7",
+   "seed": 5,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F8",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "confq",
+     "via": "confd",
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F8",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "confq",
+     "via": "confd",
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F8",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "confq",
+     "via": "confd",
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F8",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "confq",
+     "via": "confd",
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F8",
+   "seed": 5,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 1,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "confq",
+     "via": "confd",
+     "action": "demoted"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F9",
+   "seed": 1,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 3,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted",
+    "stopped",
+    "stopped"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F9",
+   "seed": 2,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 3,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted",
+    "stopped",
+    "stopped"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F9",
+   "seed": 3,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 3,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted",
+    "stopped",
+    "stopped"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F9",
+   "seed": 4,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 3,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted",
+    "stopped",
+    "stopped"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  },
+  {
+   "arm": "S",
+   "fault": "F9",
+   "seed": 5,
+   "end": "done",
+   "hw_resets": 0,
+   "working_during": true,
+   "stalled_during": [],
+   "working_end": true,
+   "stalled_end": [],
+   "scans": 3,
+   "demoted_culprit": false,
+   "reacted": true,
+   "scan_actions": [
+    "demoted",
+    "stopped",
+    "stopped"
+   ],
+   "cause": null,
+   "culprits": [
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "demoted"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    },
+    {
+     "name": "logpack",
+     "via": null,
+     "action": "stopped"
+    }
+   ],
+   "degraded": false,
+   "causes_name_uplink": false,
+   "n_causes": 0
+  }
+ ]
+}
