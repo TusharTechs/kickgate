@@ -239,3 +239,5 @@ table.data th { font-size: 12px; text-transform: uppercase; letter-spacing: .06e
 body.kiosk .top, body.kiosk .replay-head, body.kiosk .transport, body.kiosk .foot { display: none; }
 body.kiosk main { padding-top: 28px; }
 body.kiosk .caption { font-size: 21px; margin-top: 0; }
+body.kiosk *, body.kiosk *::before, body.kiosk *::after { transition: none !important; animation: none !important; }
+body.kiosk .chip.enter, body.kiosk .rowp.enter { opacity: 1; }

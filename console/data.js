@@ -6107,7 +6107,7 @@ window.KICKGATE_REPLAY = {
      }
     }
    },
-   "false_resets_in_healthy_runs": 0,
+   "false_resets_in_healthy_runs": null,
    "scenarios": [
     {
      "arm": "B",

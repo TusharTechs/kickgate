@@ -533,7 +533,8 @@ scripts/run-qemu.sh run/image-kg/output/disk-qemu demo
           break;
         case 'simultaneous-stall': {
           (r.stalled || []).forEach(n => { const x = svc(n); if (x) x.state = 'stalled'; });
-          const c = r.culprit;
+          /* the injected job keeps the name the other lanes show; its process name follows */
+          const c = r.culprit ? Object.assign({}, r.culprit, /^F3|^F7|^F9/.test(fault) ? { name: `runaway job (${r.culprit.name})` } : {}) : null;
           if (r.action === 'demoted' && c) {
             st.culprit = { name: c.name, pid: c.pid, prio: c.priority, demoted: false };
             const via = c.via_server ? ` through the server ${c.via_server.name}, which was running at its priority` : '';

@@ -218,7 +218,7 @@
    }
   }
  },
- "false_resets_in_healthy_runs": 0,
+ "false_resets_in_healthy_runs": null,
  "per_run": [
   {
    "arm": "B",

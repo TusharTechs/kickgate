@@ -46,7 +46,7 @@ Corrections made while analysing (disclosed):
 
 Lessons that carry into Kickgate:
 1. Kickgate's record procedure is: write a temporary file, fsync, rename, fsync the directory, commit the filesystem. E1b checked this procedure end to end across a watchdog reset.
-2. Exact-width configuration cycles are required for this device model; the driver keeps a library-path mode so the oracle can show the difference.
+2. Exact-width configuration cycles are required for this device model; the driver issues them itself.
 
 ## 2026-11-21 — Kickgate core on QNX 8.0 (development runs, not the pre-registered campaign)
 Image: `tools/build-image.sh` (mkqnximage `--slm=yes` + `image/snippets`). slm starts qwdtd (i6300esb backend), kickgated (priority 40), and three station services (sampler, uplink, writer; priorities 10–12). QEMU `-action watchdog=reset`, TCG without icount. Single runs; counts and the pre-registered campaign come later.

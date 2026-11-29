@@ -27,6 +27,20 @@ def main() -> int:
            "Functional outcomes of Kickgate on QNX OS 8.0 x86_64 in QEMU (TCG with `-icount`). Thresholds were committed "
            "before every run (`scenarios/`). These are not QNX performance measurements and nothing is compared with any "
            "other operating system. Full tables: `docs/results-*.md`; every run can be replayed in the Kickgate Console (`console/open.sh`).", ""]
+    c2g, c4g = load("campaign2"), load("campaign4")
+    if c2g:
+        rows = {(r["arm"], r["fault"]): r for r in c2g["table"]}
+        a40, b = rows.get(("A40", "F3p")), rows.get(("B", "F3p"))
+        if a40 and b:
+            out += ["**At a glance**", "",
+                    f"- A runaway job that never stops, above every service: with a conventional watchdog kicker the station stopped working and was never reset in **{a40['runs'] - a40['working_end']}/{a40['runs']}** runs; "
+                    f"with Kickgate it kept working, nothing was restarted and nothing was reset in **{b['working_end']}/{b['runs']}**."]
+    if c4g:
+        tot = sum(v["runs"] for vs in c4g["verdicts"].values() for v in vs.values())
+        ok = sum(v["pass_runs"] for vs in c4g["verdicts"].values() for v in vs.values())
+        out.append(f"- The hard cases (a multi-threaded job, a server working for a client, a job that raises its priority again, a busy-but-fair control, a fault that survives reboots): **{ok}/{tot}** runs meet their pre-registered rules, with and without the security policy.")
+    out += ["- False resets in healthy runs, across every campaign that had healthy runs: **0**.",
+            "- Each cell repeats one scenario under deterministic virtual time with different injection offsets: the counts show repeatability, not independent field samples.", ""]
     c1_block = []
     if c:
         rows = {(r["arm"], r["fault"]): r for r in c["table"]}
@@ -47,6 +61,8 @@ def main() -> int:
                             "It was first reported as a pass under a looser reading; the correction is in "
                             f"`docs/results-{c['campaign']}.md`. Campaign 2 tests the fix.")
         c1_block += ["- After a reset every arm rebooted into Kickgate's configuration, so a baseline's \"working\" after a reset reflects that (disclosed).", ""]
+    head = out
+    out = []
     for name, title in (("campaign4", "the culprit scan's hard cases and the reset path"), ("campaign3", "the shipped image, with and without the security policy")):
         cx = load(name)
         if not cx:
@@ -70,6 +86,8 @@ def main() -> int:
                              else f"{v['pass_runs']}/{v['runs']} meet the rule — {'pass' if v['pass'] else '**FAIL**'}"))
             out.append(f"| {fnames.get(f, f)} | " + " | ".join(cells) + " |")
         out += ["", f"Rules and per-run outcomes: `docs/results-{name}.md`.", ""]
+    confirm = out
+    out = head
     c2 = load("campaign2")
     if c2:
         rows = {(r["arm"], r["fault"]): r for r in c2["table"]}
@@ -99,6 +117,8 @@ def main() -> int:
                 "Kickgate against its pre-registered rules: " +
                 ", ".join(f"{f} {x['pass_runs']}/{x['runs']} {'pass' if x['pass'] else 'FAIL'}" for f, x in sorted(v.items())) + "."]
         out.append("")
+    if confirm:
+        out += ["<details><summary><b>Campaigns 3 and 4: the shipped image (with and without the security policy), the culprit scan's hard cases, and the reset path</b></summary>", ""] + confirm + ["</details>", ""]
     out += c1_block
     if o:
         out += ["### Driver oracle", "",

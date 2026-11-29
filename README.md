@@ -33,11 +33,11 @@ Rail wayside controllers, utility substation gateways, industrial edge gateways,
 | When… | Kickgate… |
 |---|---|
 | a service's own work loop stops advancing its work counter (livelock, wedge, crash) | restarts it through `slm`, then its group; heartbeats alone do not count as progress |
-| several services stop at once | samples every thread through `/proc`, finds the **process** taking the CPU above them (all its threads; through a server, the client it is serving), and **lowers its priority**: no restart, no reset. A process that raises its priority again is paused. System servers are never chosen |
+| several services stop at once | samples every thread through `/proc`, finds the **process** taking the CPU above them (all its threads; through a server, the client it is serving), and **lowers its priority**: no restart, no reset. A process that raises its priority again is paused. Executables on a protected list (system servers, by name) are never chosen |
 | restarts cannot help | saves the cause durably, then **stops kicking**: the hardware watchdog resets the machine, and the next boot reports why (`kgctl why`) |
 | the fault survives reboots | after 3 watchdog resets in a row, **degraded mode**: no more resets; healthy services keep running, the failing one is retried |
 | the watchdog driver itself dies | `slm` restarts `qwdtd`, which **adopts the running hardware timer**; nothing resets |
-| something tries to kick the watchdog or pose as a service | only the client that armed the timer may kick it; a service name is bound to its uid and cannot be taken from a running holder |
+| something tries to kick the watchdog or pose as a service | `/dev/watchdog0` is root-only and only the client that armed the timer may kick it (after a driver restart, the first client to kick takes over); a service name is bound to its uid and cannot be taken from a running holder |
 
 <p align="center"><img src="docs/media/architecture.svg" width="900" alt="Kickgate architecture: on one QNX 8.0 station, services at priorities 10 to 12 report work progress to kickgated; its supervisor thread at priority 40 kicks the watchdog driver qwdtd at priority 50 only on proof of progress, restarts services through slm, scans /proc and lowers culprits with SchedSet, and saves causes in /data. kgwebd at priority 5 serves read-only telemetry to the Kickgate Console, Prometheus and an operator MCP server."></p>
 
@@ -56,6 +56,27 @@ How it differs from what exists: heartbeat supervision (systemd `WatchdogSec`, A
 ## Results
 
 Functional outcomes of Kickgate on QNX OS 8.0 x86_64 in QEMU (TCG with `-icount`). Thresholds were committed before every run (`scenarios/`). These are not QNX performance measurements and nothing is compared with any other operating system. Full tables: `docs/results-*.md`; every run can be replayed in the Kickgate Console (`console/open.sh`).
+
+**At a glance**
+
+- A runaway job that never stops, above every service: with a conventional watchdog kicker the station stopped working and was never reset in **5/5** runs; with Kickgate it kept working, nothing was restarted and nothing was reset in **10/10**.
+- The hard cases (a multi-threaded job, a server working for a client, a job that raises its priority again, a busy-but-fair control, a fault that survives reboots): **50/50** runs meet their pre-registered rules, with and without the security policy.
+- False resets in healthy runs, across every campaign that had healthy runs: **0**.
+- Each cell repeats one scenario under deterministic virtual time with different injection offsets: the counts show repeatability, not independent field samples.
+
+### Campaign 2: 80 runs — a CPU hog above the services, and controls
+
+| Fault | Conventional kicker at Kickgate's priority | **Kickgate** | Kickgate, culprit scan off |
+|---|---|---|---|
+| healthy | working 5/5; reset 0/5 | working 10/10; reset 0/10 | working 5/5; reset 0/5 |
+| one service livelocks | – | working 10/10; reset 0/10 | – |
+| runaway job, 30 s | working during 0/5; at end 5/5; reset 0/5 | working during 10/10; at end 10/10; reset 0/10; hog named and demoted 10/10 | working during 0/5; at end 5/5; reset 5/5 |
+| runaway job that never ends | working during 0/5; at end 0/5; reset 0/5 | working during 10/10; at end 10/10; reset 0/10; hog named and demoted 10/10 | working during 0/5; at end 5/5; reset 5/5 |
+| two services wedge, no hog | – | working 10/10; reset 0/10 | – |
+
+False resets in healthy runs, all arms: **0**. Kickgate against its pre-registered rules: F2 10/10 pass, F3 10/10 pass, F3p 10/10 pass, F6 10/10 pass, H 10/10 pass.
+
+<details><summary><b>Campaigns 3 and 4: the shipped image (with and without the security policy), the culprit scan's hard cases, and the reset path</b></summary>
 
 ### Campaign 4: 50 runs, the culprit scan's hard cases and the reset path
 
@@ -82,17 +103,7 @@ Rules and per-run outcomes: `docs/results-campaign4.md`.
 
 Rules and per-run outcomes: `docs/results-campaign3.md`.
 
-### Campaign 2: 80 runs — a CPU hog above the services, and controls
-
-| Fault | Conventional kicker at Kickgate's priority | **Kickgate** | Kickgate, culprit scan off |
-|---|---|---|---|
-| healthy | working 5/5; reset 0/5 | working 10/10; reset 0/10 | working 5/5; reset 0/5 |
-| one service livelocks | – | working 10/10; reset 0/10 | – |
-| runaway job, 30 s | working during 0/5; at end 5/5; reset 0/5 | working during 10/10; at end 10/10; reset 0/10; hog named and demoted 10/10 | working during 0/5; at end 5/5; reset 5/5 |
-| runaway job that never ends | working during 0/5; at end 0/5; reset 0/5 | working during 10/10; at end 10/10; reset 0/10; hog named and demoted 10/10 | working during 0/5; at end 5/5; reset 5/5 |
-| two services wedge, no hog | – | working 10/10; reset 0/10 | – |
-
-False resets in healthy runs, all arms: **0**. Kickgate against its pre-registered rules: F2 10/10 pass, F3 10/10 pass, F3p 10/10 pass, F6 10/10 pass, H 10/10 pass.
+</details>
 
 ### Campaign 1: 145 runs, the progress check
 
@@ -141,7 +152,7 @@ Behaviour checks alone catch 14/20 of the broken drivers and protocol checks alo
 | Networking through io-sock (BSD sockets, per-connection timeouts), dropping root after `bind` (`setuid` to `qnxuser`), `SCHED_RR` at priority 5 | `services/kgwebd/kgwebd.c`: `main`, `serve` |
 | Image customisation with `mkqnximage` (slm boot, system files) | `tools/build-image.sh`, `image/snippets/` |
 | `/proc` process and thread inspection (`DCMD_PROC_TIDSTATUS`: per-thread priority and running time; `DCMD_PROC_MAPDEBUG_BASE`: executable name) and `SchedSet` on another process's thread | `kickgated/culprit.c`: `kg_find_culprit`, `kg_demote` |
-| Fixed-priority channel (`_NTO_CHF_FIXED_PRIORITY`) and bounded messaging to other servers (`TimerTimeout` on send/reply) | `kickgated/kickgated.c`: `main`, `bound_next_call`, `slm_cmd`, `kick` |
+| A supervisor thread on a private timer channel at priority 40; the resource-manager thread serves each client at the client's priority; shared state under a priority-inheritance mutex; messages to other servers bounded with `TimerTimeout` | `kickgated/kickgated.c`: `tick_thread`, `main`, `bound_next_call`, `slm_cmd`, `kick` |
 
 ## Build and run
 
@@ -169,8 +180,11 @@ On Apple silicon the SDP host tools run in an x86_64 Linux container (`tools/sdp
 - The Intel 6300ESB exists here only as QEMU's model. Other watchdogs (Intel TCO, the Raspberry Pi 5 PM watchdog) fit the same backend interface but are **untested**.
 - A program running **above** kickgated's priority (40) can starve kickgated itself; the hardware watchdog then still resets the machine, but no cause is saved. The image starts procnto with `-P 30`, its option that caps the priority unprivileged processes may use, so only root processes (and, under the security policy, only types granted it) can be configured that high.
 - The culprit scan lowers the priority of the culprit process (or pauses one that raises it again); it does not kill anything, and an operator decides what happens next. It does not resolve priority inversion on a mutex; QNX mutexes provide priority inheritance for that.
-- The station services and kgwebd run as an unprivileged user; qwdtd and kickgated run as root. `tools/build-image.sh secure` enforces a QNX security policy (`image/secpol/`) in which each runs under its own type with only the privileges it used. The campaigns ran without the policy.
+- The station services and kgwebd run as an unprivileged user; qwdtd and kickgated run as root. `tools/build-image.sh secure` enforces a QNX security policy (`image/secpol/`) in which each runs under its own type with only the privileges it used. Campaigns 1 and 2 ran without the policy; campaigns 3, 3b and 4 judge Kickgate both without it (arm B) and with it (arm S).
 - The watchdog backend issues PCI configuration cycles through ports 0xCF8/0xCFC and is safe only on one CPU (`lib/qwdt/PROVENANCE.md`).
+- The culprit scan runs only when **two or more** services stall together. A job that starves a single service (for example one at that service's own priority) gets the restart ladder and, if that fails, a reset whose cause names the starved service. This case is not covered by any campaign.
+- The protected list matches executable names, so it can be evaded by naming a program like a system server; the security policy, not the name list, is what limits such a program.
+- Each campaign cell repeats one scenario under QEMU's deterministic virtual time with different injection offsets; the counts show repeatability of these scenarios, not independent samples of field conditions.
 - `kgwebd` is read-only but unauthenticated, and in the demo it listens on all interfaces with CORS on. It shows service names, pids and process names. On a real station, bind it (`-a`) to a management network.
 - The culprit scan samples over a fifth of a second (configurable), and acts only if one process used at least half of that interval above the services' priority. A slow leak of CPU that never reaches that share is left to the restart ladder.
 - The oracle's behavioural signals come from QEMU's model; its frozen broken-driver suite makes it partially independent of the driver author, not of the emulator.
